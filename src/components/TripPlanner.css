@@ -1,0 +1,47 @@
+.trip-planner {
+  padding: 24px;
+  border-radius: 20px;
+}
+.planner-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.field label {
+  display: block;
+  font-size: 0.85rem;
+  margin-bottom: 8px;
+  color: var(--text-secondary);
+}
+.input-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: rgba(0,0,0,0.3);
+  padding: 12px 16px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.1);
+}
+.input-group input, .field input, .field select {
+  background: transparent;
+  border: none;
+  color: white;
+  width: 100%;
+  outline: none;
+}
+.field input, .field select {
+  background: rgba(0,0,0,0.3);
+  padding: 12px 16px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.1);
+}
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 12px;
+}
+.generate-btn {
+  width: 100%;
+  padding: 16px;
+  font-size: 1.1rem;
+}

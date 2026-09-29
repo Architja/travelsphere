@@ -1,0 +1,102 @@
+.hero-section {
+  padding-top: 120px;
+  min-height: 100vh;
+  position: relative;
+  overflow: hidden;
+}
+.ambient-particles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+.particle {
+  position: absolute;
+  background: var(--primary-accent);
+  border-radius: 50%;
+  box-shadow: 0 0 10px var(--primary-accent);
+}
+.hero-container {
+  display: flex;
+  align-items: center;
+  gap: 60px;
+  position: relative;
+  z-index: 2;
+}
+.hero-content {
+  flex: 0 0 45%;
+}
+.ai-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 30px;
+  font-size: 0.85rem;
+  margin-bottom: 24px;
+}
+.glow-icon { color: var(--glow-accent); filter: drop-shadow(0 0 5px var(--glow-accent)); }
+.hero-title { font-size: 4rem; line-height: 1.1; margin-bottom: 20px; font-weight: 700; }
+.hero-description { font-size: 1.1rem; color: var(--text-secondary); margin-bottom: 32px; }
+.hero-visual {
+  flex: 1;
+  position: relative;
+  height: 800px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.airplane-window-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.drift-wrapper {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.window-frame {
+  width: 90%;
+  height: 85%;
+  border-radius: 250px 250px 100px 100px;
+  overflow: hidden;
+  position: relative;
+  box-shadow: 
+    inset 0 0 40px rgba(0,0,0,0.6),
+    0 15px 40px rgba(255, 122, 89, 0.2),
+    0 0 0 6px #111424,
+    0 0 0 7px rgba(255, 122, 89, 0.4),
+    0 0 30px rgba(255, 122, 89, 0.3);
+  transition: all 0.5s ease;
+}
+.window-frame:hover {
+  transform: translateY(-10px) scale(1.02);
+  box-shadow: 
+    inset 0 0 40px rgba(0,0,0,0.5),
+    0 25px 60px rgba(255, 122, 89, 0.3),
+    0 0 0 6px #111424,
+    0 0 0 8px rgba(255, 179, 71, 0.6),
+    0 0 50px rgba(255, 179, 71, 0.5);
+}
+.window-image { width: 100%; height: 100%; object-fit: cover; }
+.stats-card {
+  position: absolute;
+  bottom: 80px;
+  left: -60px;
+  right: 60px;
+  padding: 24px 32px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.stat-item { display: flex; align-items: center; gap: 12px; }
+.stat-icon-wrapper { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, 0.05); }
+.stat-icon-wrapper.orange { color: #FF7A59; }
+.stat-icon-wrapper.purple { color: #B347FF; }
+.stat-icon-wrapper.green { color: #47FFB3; }
