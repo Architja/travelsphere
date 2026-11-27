@@ -26,7 +26,6 @@ const Navbar = () => {
         <ul className="navbar-links">
           <li><NavLink to="/" end className={({ isActive }) => isActive ? "active" : ""}>Home</NavLink></li>
           <li><NavLink to="/explore-india" className={({ isActive }) => isActive ? "active" : ""}>Explore India</NavLink></li>
-          <li><NavLink to="/world-tours" className={({ isActive }) => isActive ? "active" : ""}>World Tours</NavLink></li>
           <li><NavLink to="/ai-planner" className={({ isActive }) => isActive ? "active" : ""}>AI Planner</NavLink></li>
           <li><NavLink to="/destinations" className={({ isActive }) => isActive ? "active" : ""}>Destinations</NavLink></li>
         </ul>

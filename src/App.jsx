@@ -3,7 +3,6 @@ import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-route
 import Navbar from './components/Navbar';
 import Home from './pages/Home';
 import ExploreIndia from './pages/ExploreIndia';
-import WorldTours from './pages/WorldTours';
 import AIPlanner from './pages/AIPlanner';
 import Destinations from './pages/Destinations';
 import { generateTripPrediction } from './services/travelPredictor';
@@ -104,10 +103,6 @@ function AppRoutes() {
         <Route
           path="/explore-india"
           element={<ExploreIndia onQuickPlan={handleQuickPlanDestination} />}
-        />
-        <Route
-          path="/world-tours"
-          element={<WorldTours onQuickPlan={handleQuickPlanDestination} />}
         />
         <Route
           path="/ai-planner"

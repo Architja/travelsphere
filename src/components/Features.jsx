@@ -5,7 +5,7 @@ import { Compass, Wallet, Clock, Shield } from 'lucide-react';
 const FEATURES = [
   { icon: <Compass />, title: 'Smart Match Scoring', desc: 'Scores destinations across budget, seasonality, duration, and interests.' },
   { icon: <Wallet />, title: 'Cost Prediction', desc: 'Itemized flight, hotel, dining, and activity estimates before you book.' },
-  { icon: <Clock />, title: 'Live Gemini AI', desc: 'Generates custom day-by-day plans for any city worldwide with instant fallback.' },
+  { icon: <Clock />, title: 'Live Gemini AI', desc: 'Generates custom day-by-day plans across India with instant fallback.' },
   { icon: <Shield />, title: 'Zero Dead-Ends', desc: 'Reliable predictions even offline or without an API key configured.' },
 ];
 

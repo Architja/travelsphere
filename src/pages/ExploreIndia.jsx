@@ -43,7 +43,7 @@ const ExploreIndia = ({ onQuickPlan }) => {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
             <h2 style={{ fontSize: '1.8rem' }}>India Destinations ({filtered.length})</h2>
             <Link to="/destinations" style={{ color: 'var(--primary-accent)', display: 'flex', alignItems: 'center', gap: '4px' }}>
-              View All World & India <ArrowRight size={16} />
+              View All Destinations <ArrowRight size={16} />
             </Link>
           </div>
 

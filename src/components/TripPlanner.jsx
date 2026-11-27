@@ -66,7 +66,7 @@ const TripPlanner = ({
                 type="text"
                 value={safeParams.destination}
                 onChange={(e) => updateField('destination', e.target.value)}
-                placeholder="Type any city or pick on map..."
+                placeholder="Type any Indian city or pick on map..."
               />
               {safeParams.destination && (
                 <button

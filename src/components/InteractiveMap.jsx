@@ -11,15 +11,21 @@ function escapeHtml(str) {
     .replaceAll('"', '&quot;');
 }
 
+const INDIA_BOUNDS = [
+  [5.5, 66.5],
+  [37.5, 98.5],
+];
+
 const InteractiveMap = ({
-  center = [22.5, 45.0],
-  zoom = 2,
+  center = [22.35, 79.0],
+  zoom = 5,
   height = '420px',
   markers = [],
   selectedCoords = null,
   onMapClick = null,
   onMarkerSelect = null,
   fitMarkers = false,
+  indiaOnly = false,
 }) => {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
@@ -29,6 +35,7 @@ const InteractiveMap = ({
   const onMarkerSelectRef = useRef(onMarkerSelect);
   const initialCenterRef = useRef(center);
   const initialZoomRef = useRef(zoom);
+  const initialIndiaOnlyRef = useRef(indiaOnly);
 
   useEffect(() => {
     onMapClickRef.current = onMapClick;
@@ -45,8 +52,11 @@ const InteractiveMap = ({
     const map = L.map(containerRef.current, {
       center: initialCenterRef.current,
       zoom: initialZoomRef.current,
-      worldCopyJump: true,
-      minZoom: 2,
+      worldCopyJump: !initialIndiaOnlyRef.current,
+      minZoom: initialIndiaOnlyRef.current ? 4 : 2,
+      ...(initialIndiaOnlyRef.current
+        ? { maxBounds: INDIA_BOUNDS, maxBoundsViscosity: 0.9 }
+        : {}),
     });
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {

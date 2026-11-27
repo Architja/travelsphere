@@ -51,7 +51,7 @@ const Hero = ({ tripParams, onParamsChange, onGenerate, isGenerating }) => {
               <span className="text-gradient">Boundaries</span>
             </h1>
             <p className="hero-description">
-              Predict the best destinations for your budget, estimate realistic trip costs, and build personalized day-by-day itineraries powered by AI.
+              Predict the best Indian destinations for your budget, estimate realistic trip costs, and build personalized day-by-day itineraries across India.
             </p>
             <div className="hero-buttons" style={{ marginBottom: '24px' }}>
               <button type="button" className="btn-primary" onClick={() => navigate('/ai-planner')}>
@@ -82,11 +82,11 @@ const Hero = ({ tripParams, onParamsChange, onGenerate, isGenerating }) => {
           <motion.div className="stats-card glass" animate={{ y: mousePosition.y * -10 }} transition={{ type: 'spring', stiffness: 40 }}>
             <div className="stat-item">
               <div className="stat-icon-wrapper orange"><Globe size={20} /></div>
-              <div className="stat-info"><h3><CountUp end={180} duration={3} />+</h3><p>Countries</p></div>
+              <div className="stat-info"><h3><CountUp end={28} duration={3} />+</h3><p>States & UTs</p></div>
             </div>
             <div className="stat-item">
               <div className="stat-icon-wrapper purple"><Map size={20} /></div>
-              <div className="stat-info"><h3><CountUp end={25} duration={3} />K+</h3><p>Cities</p></div>
+              <div className="stat-info"><h3><CountUp end={500} duration={3} />+</h3><p>Indian Cities</p></div>
             </div>
             <div className="stat-item">
               <div className="stat-icon-wrapper green"><Users size={20} /></div>

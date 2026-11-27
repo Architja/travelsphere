@@ -4,7 +4,7 @@ import { Star } from 'lucide-react';
 
 const Testimonials = () => {
   const reviews = [
-    { name: 'Sarah Jenkins', role: 'Adventure Traveler', text: 'TravelSphere planned my entire month in Europe. I saved hours of research and found places I never would have known about.' },
+    { name: 'Sarah Jenkins', role: 'Adventure Traveler', text: 'TravelSphere planned my entire journey across Rajasthan and Kerala. I saved hours of research and found hidden spots I never would have known about.' },
     { name: 'David Chen', role: 'Business & Leisure', text: 'The budget optimization is incredible. I stayed in 5-star hotels for the price of 3-star because of the AI recommendations.' }
   ];
 

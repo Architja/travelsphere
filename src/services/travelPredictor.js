@@ -57,18 +57,6 @@ export function resolveDestinationImage(name = '') {
     [['coorg', 'mysuru', 'mysore', 'kodagu'], DESTINATION_IMAGES.coorg],
     [['darjeeling', 'sikkim', 'gangtok'], DESTINATION_IMAGES.darjeeling],
     [['meghalaya', 'shillong', 'cherrapunji', 'dawki'], DESTINATION_IMAGES.meghalaya],
-    [['bali', 'ubud', 'seminyak', 'indonesia'], DESTINATION_IMAGES.bali],
-    [['dubai', 'uae', 'abu dhabi', 'burj'], DESTINATION_IMAGES.dubai],
-    [['paris', 'eiffel', 'france'], DESTINATION_IMAGES.paris],
-    [['switzerland', 'zurich', 'interlaken', 'lucerne', 'zermatt', 'matterhorn'], DESTINATION_IMAGES.switzerland],
-    [['singapore', 'marina bay', 'sentosa'], DESTINATION_IMAGES.singapore],
-    [['thailand', 'bangkok', 'phuket', 'krabi'], DESTINATION_IMAGES.thailand],
-    [['japan', 'tokyo', 'kyoto', 'fuji', 'osaka'], DESTINATION_IMAGES.japan],
-    [['maldives', 'male', 'maafushi'], DESTINATION_IMAGES.maldives],
-    [['italy', 'rome', 'florence', 'amalfi', 'venice', 'milan'], DESTINATION_IMAGES.italy],
-    [['vietnam', 'hanoi', 'ha long', 'halong', 'da nang', 'hoi an'], DESTINATION_IMAGES.vietnam],
-    [['london', 'edinburgh', 'uk', 'united kingdom', 'britain', 'scotland'], DESTINATION_IMAGES.london],
-    [['new york', 'nyc', 'manhattan', 'brooklyn'], DESTINATION_IMAGES.newyork],
   ];
 
   for (const [keywords, img] of rules) {
@@ -295,17 +283,12 @@ function buildFlightPredictions(dest, origin, travelers, style) {
 
 function buildCustomFallbackDestination(query, params) {
   const name = query.trim();
-  const isIntl = ![
-    'india', 'manali', 'shimla', 'ladakh', 'rishikesh', 'varanasi', 'ooty', 'coorg',
-    'munnar', 'darjeeling', 'andaman', 'hampi', 'himachal', 'uttarakhand', 'sikkim',
-    'mussoorie', 'nainital', 'pondicherry', 'goa', 'kashmir', 'kerala', 'jaipur', 'udaipur',
-    'meghalaya', 'shillong', 'mysore', 'mysuru', 'srinagar', 'leh',
-  ].some((k) => name.toLowerCase().includes(k));
+  const isIntl = false;
   return {
     id: name.toLowerCase().replace(/\s+/g, '-'),
     name,
-    country: isIntl ? 'International' : 'India',
-    region: isIntl ? 'International' : 'India',
+    country: 'India',
+    region: 'India',
     categories: params.interests?.length ? params.interests : ['City', 'Heritage', 'Food'],
     bestMonths: [params.month || getCurrentMonthShort(), 'Oct', 'Nov', 'Mar', 'Apr'],
     idealDays: [4, 7],
@@ -475,10 +458,10 @@ export async function generateTripPrediction(rawParams, apiKey = '') {
   const origin = (rawParams.origin && rawParams.origin.trim()) || 'New Delhi';
   const destinationInstruction =
     rawParams.destination && rawParams.destination.trim()
-      ? `Destination requested by traveler: "${rawParams.destination.trim()}"`
-      : `Destination was left blank — PREDICT the single best real-world destination for this budget, month, interests, and duration.`;
+      ? `Destination in India requested by traveler: "${rawParams.destination.trim()}"`
+      : `Destination was left blank — PREDICT the single best destination in India for this budget, month, interests, and duration.`;
 
-  const prompt = `You are TravelSphere, an expert travel cost predictor and itinerary planner.
+  const prompt = `You are TravelSphere, an expert India travel cost predictor and itinerary planner. Focus strictly on Indian destinations.
 Traveler profile:
 - Origin City: ${origin}
 - ${destinationInstruction}

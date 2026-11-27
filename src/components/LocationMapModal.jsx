@@ -13,7 +13,7 @@ const LocationMapModal = ({
   onSelectLocation,
   fieldLabel = 'Destination',
 }) => {
-  const [mapView, setMapView] = useState({ center: [22.5, 45.0], zoom: 2 });
+  const [mapView, setMapView] = useState({ center: [22.35, 79.0], zoom: 5 });
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -79,7 +79,7 @@ const LocationMapModal = ({
               <MapPin size={18} color="var(--primary-accent)" /> Select {fieldLabel} on Map
             </h3>
             <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
-              Click anywhere on the map, search a city, or click any gold star landmark pin.
+              Click anywhere on the India map, search an Indian city, or click any gold star landmark pin.
             </p>
           </div>
           <button
@@ -100,7 +100,7 @@ const LocationMapModal = ({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search any city, island, or landmark..."
+                placeholder="Search any Indian city, hill station, or landmark..."
                 style={{ background: 'transparent', border: 'none', color: 'white', outline: 'none', width: '100%', fontSize: '0.88rem' }}
               />
             </div>
@@ -114,17 +114,9 @@ const LocationMapModal = ({
               type="button"
               className="chip-btn"
               style={{ cursor: 'pointer', padding: '6px 12px' }}
-              onClick={() => setMapView({ center: [22.5, 79.0], zoom: 4 })}
+              onClick={() => setMapView({ center: [22.35, 79.0], zoom: 5 })}
             >
-              Focus India
-            </button>
-            <button
-              type="button"
-              className="chip-btn"
-              style={{ cursor: 'pointer', padding: '6px 12px' }}
-              onClick={() => setMapView({ center: [25.0, 20.0], zoom: 2 })}
-            >
-              World View
+              Reset India View
             </button>
           </div>
         </div>
@@ -153,6 +145,7 @@ const LocationMapModal = ({
             center={mapView.center}
             zoom={mapView.zoom}
             height="380px"
+            indiaOnly
             markers={catalogMarkers}
             selectedCoords={picked ? { lat: picked.lat, lng: picked.lng } : null}
             onMapClick={handleMapClick}

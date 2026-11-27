@@ -36,12 +36,13 @@ export async function reverseGeocode(lat, lng) {
   }
 }
 
-export async function searchMapLocation(query) {
+export async function searchMapLocation(query, indiaOnly = true) {
   if (!query || !query.trim()) return [];
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 5000);
   try {
-    const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(query.trim())}&limit=5&accept-language=en`;
+    const countryParam = indiaOnly ? '&countrycodes=in' : '';
+    const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(query.trim())}&limit=5&accept-language=en${countryParam}`;
     const res = await fetch(url, { signal: controller.signal });
     if (!res.ok) return [];
     const results = await res.json();

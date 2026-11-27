@@ -4,17 +4,17 @@ import { MapPin, Calendar, Star } from 'lucide-react';
 import { DESTINATION_IMAGES } from '../data/destinationsData';
 
 const TRIPS = [
-  { title: 'Kashmir Paradise', target: 'Kashmir', location: 'India', days: '5 Days', price: '₹45,000', rating: 4.9, img: DESTINATION_IMAGES.kashmir },
-  { title: 'Goa Beaches', target: 'Goa', location: 'India', days: '4 Days', price: '₹25,000', rating: 4.7, img: DESTINATION_IMAGES.goa },
-  { title: 'Bali Escape', target: 'Bali', location: 'Indonesia', days: '7 Days', price: '₹75,000', rating: 4.8, img: DESTINATION_IMAGES.bali },
+  { title: 'Kashmir Paradise', target: 'Kashmir', location: 'Jammu & Kashmir, India', days: '5 Days', price: '₹45,000', rating: 4.9, img: DESTINATION_IMAGES.kashmir },
+  { title: 'Goa Beaches', target: 'Goa', location: 'Goa, India', days: '4 Days', price: '₹25,000', rating: 4.7, img: DESTINATION_IMAGES.goa },
+  { title: 'Kerala Backwaters', target: 'Kerala', location: 'Kerala, India', days: '5 Days', price: '₹36,000', rating: 4.8, img: DESTINATION_IMAGES.kerala },
 ];
 
 const PopularTrips = ({ onQuickPlan }) => {
   return (
     <section className="container" style={{ padding: '80px 0' }}>
       <div style={{ textAlign: 'center', marginBottom: '40px' }}>
-        <h2 style={{ fontSize: '2.5rem', marginBottom: '12px' }}>Trending <span className="text-gradient">Journeys</span></h2>
-        <p style={{ color: 'var(--text-secondary)' }}>Click any curated journey to predict its customized itinerary and budget.</p>
+        <h2 style={{ fontSize: '2.5rem', marginBottom: '12px' }}>Trending <span className="text-gradient">India Journeys</span></h2>
+        <p style={{ color: 'var(--text-secondary)' }}>Click any curated Indian journey to predict its customized itinerary and budget.</p>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '30px' }}>
         {TRIPS.map((trip) => (

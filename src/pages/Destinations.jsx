@@ -62,8 +62,8 @@ const Destinations = ({ onQuickPlan }) => {
       <div className="container">
         <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '16px' }}>
           <div>
-            <h1 className="text-gradient" style={{ fontSize: '3rem' }}>Top Destinations</h1>
-            <p style={{ color: 'var(--text-secondary)' }}>Filter by travel vibe, switch to Map View to click any spot worldwide, or predict costs instantly.</p>
+            <h1 className="text-gradient" style={{ fontSize: '3rem' }}>Top India Destinations</h1>
+            <p style={{ color: 'var(--text-secondary)' }}>Filter by travel vibe, switch to the India Map to click any spot, or predict costs instantly.</p>
           </div>
           <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
             <div className="glass" style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 16px', minWidth: '240px' }}>
@@ -145,7 +145,7 @@ const Destinations = ({ onQuickPlan }) => {
           <div className="glass" style={{ padding: '20px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '14px' }}>
               <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
-                Click any star pin for a curated destination, or click <strong>anywhere on the map</strong> to select a custom spot.
+                Click any star pin for a curated Indian destination, or click <strong>anywhere on the India map</strong> to select a custom spot.
               </p>
               {customPin && (
                 <button
@@ -160,9 +160,10 @@ const Destinations = ({ onQuickPlan }) => {
               )}
             </div>
             <InteractiveMap
-              center={[23.5, 45.0]}
-              zoom={2}
+              center={[22.35, 79.0]}
+              zoom={5}
               height="520px"
+              indiaOnly
               markers={mapMarkers}
               selectedCoords={customPin ? { lat: customPin.lat, lng: customPin.lng } : null}
               onMapClick={handleMapClick}
