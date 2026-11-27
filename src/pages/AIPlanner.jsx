@@ -277,7 +277,7 @@ const AIPlanner = ({
                   {hasActiveKey ? 'Generating Live Gemini AI Prediction...' : 'Running Smart Travel Prediction Model...'}
                 </h3>
                 <p style={{ color: 'var(--text-secondary)', marginTop: '8px', maxWidth: '420px' }}>
-                  Scoring destination compatibility, estimating flight & hotel costs for {tripParams.travelers} traveler(s), and planning {tripParams.days} custom days.
+                  Scoring destination compatibility, estimating flight & hotel costs for {tripParams.travelers || 2} traveler(s), and planning {tripParams.days || 5} custom days.
                 </p>
               </div>
             ) : tripPlan ? (
@@ -637,13 +637,10 @@ const AIPlanner = ({
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '520px', padding: '40px', textAlign: 'center' }}>
                 <Sparkles size={58} style={{ marginBottom: '20px', opacity: 0.45, color: 'var(--primary-accent)' }} />
-                <h3>Ready to Predict Your Trip</h3>
-                <p style={{ color: 'var(--text-secondary)', maxWidth: '420px', marginTop: '8px', marginBottom: '20px' }}>
-                  Fill out your budget, duration, and interests on the left—or leave the destination blank and let TravelSphere predict the best destination for you!
+                <h3>Your Predicted Itinerary Will Appear Here</h3>
+                <p style={{ color: 'var(--text-secondary)', maxWidth: '420px', marginTop: '8px' }}>
+                  Enter your trip details on the left (leave destination blank if you want AI to predict the best destination for your budget and preferences).
                 </p>
-                <button type="button" className="btn-primary" onClick={() => onGenerate(tripParams)}>
-                  Predict My Best Trip Now
-                </button>
               </div>
             )}
           </div>

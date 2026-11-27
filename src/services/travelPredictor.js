@@ -1,9 +1,45 @@
 import { DESTINATIONS_CATALOG, DESTINATION_IMAGES } from '../data/destinationsData';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const FULL_MONTHS = [
+  'january', 'february', 'march', 'april', 'may', 'june',
+  'july', 'august', 'september', 'october', 'november', 'december',
+];
 
 export function getCurrentMonthShort() {
   return MONTHS[new Date().getMonth()];
+}
+
+export function normalizeMonth(rawMonth) {
+  if (!rawMonth || !String(rawMonth).trim()) return getCurrentMonthShort();
+  const s = String(rawMonth).trim().toLowerCase();
+  const num = Number(s);
+  if (Number.isInteger(num) && num >= 1 && num <= 12) {
+    return MONTHS[num - 1];
+  }
+  const fullIdx = FULL_MONTHS.findIndex((m) => m.startsWith(s.slice(0, 3)));
+  if (fullIdx !== -1) return MONTHS[fullIdx];
+  return String(rawMonth).trim();
+}
+
+export function normalizeStyle(rawStyle) {
+  const s = String(rawStyle || '').trim().toLowerCase();
+  if (s.includes('lux') || s.includes('prem') || s.includes('5 star') || s.includes('5-star')) return 'luxury';
+  if (s.includes('budg') || s.includes('cheap') || s.includes('back') || s.includes('econ')) return 'budget';
+  return 'comfort';
+}
+
+export function normalizeInterests(rawInterests) {
+  if (Array.isArray(rawInterests)) {
+    return rawInterests.map((x) => String(x).trim()).filter(Boolean);
+  }
+  if (typeof rawInterests === 'string') {
+    return rawInterests
+      .split(/[,;/]+/)
+      .map((x) => x.trim())
+      .filter(Boolean);
+  }
+  return [];
 }
 
 export function resolveDestinationImage(name = '') {
@@ -56,8 +92,8 @@ function findCatalogDestination(query) {
 }
 
 function estimateDestinationCost(dest, { days, travelers, style }) {
-  const safeDays = Math.max(1, Math.min(14, Number(days) || 5));
-  const safeTravelers = Math.max(1, Math.min(10, Number(travelers) || 2));
+  const safeDays = Math.max(1, Math.min(30, Number(days) || 5));
+  const safeTravelers = Math.max(1, Math.min(20, Number(travelers) || 2));
   const styleKey = ['budget', 'comfort', 'luxury'].includes(style) ? style : 'comfort';
 
   const dailyRate = dest.dailyPerPersonINR[styleKey];
@@ -96,9 +132,9 @@ export function scoreDestination(dest, params) {
   const budgetINR = parseBudgetINR(params.budgetINR, 60000);
   const days = Math.max(1, Number(params.days) || 5);
   const travelers = Math.max(1, Number(params.travelers) || 2);
-  const style = params.style || 'comfort';
-  const interests = Array.isArray(params.interests) ? params.interests : [];
-  const month = params.month || getCurrentMonthShort();
+  const style = normalizeStyle(params.style);
+  const interests = normalizeInterests(params.interests);
+  const month = normalizeMonth(params.month);
 
   const cost = estimateDestinationCost(dest, { days, travelers, style });
 
@@ -119,7 +155,9 @@ export function scoreDestination(dest, params) {
   let interestScore = 22;
   if (interests.length > 0) {
     const matches = interests.filter((tag) =>
-      dest.categories.some((cat) => cat.toLowerCase() === tag.toLowerCase())
+      dest.categories.some(
+        (cat) => cat.toLowerCase().includes(tag.toLowerCase()) || tag.toLowerCase().includes(cat.toLowerCase())
+      )
     ).length;
     interestScore = Math.round(10 + (matches / interests.length) * 20);
   }
@@ -145,7 +183,11 @@ export function scoreDestination(dest, params) {
 
   const reasons = [];
   if (interests.length > 0) {
-    const matchedTags = interests.filter((t) => dest.categories.includes(t));
+    const matchedTags = interests.filter((t) =>
+      dest.categories.some(
+        (cat) => cat.toLowerCase().includes(t.toLowerCase()) || t.toLowerCase().includes(cat.toLowerCase())
+      )
+    );
     if (matchedTags.length) reasons.push(`matches ${matchedTags.join(', ')}`);
   }
   if (isBestMonth) reasons.push(`peak weather in ${month}`);
@@ -281,12 +323,12 @@ function buildCustomFallbackDestination(query, params) {
 
 export function predictTravelPlanLocal(rawParams, fallbackReason = null) {
   const budgetINR = parseBudgetINR(rawParams.budgetINR, 65000);
-  const travelers = Math.max(1, Math.min(10, Number(rawParams.travelers) || 2));
-  const days = Math.max(1, Math.min(14, Number(rawParams.days) || 5));
-  const style = rawParams.style || 'comfort';
-  const interests = Array.isArray(rawParams.interests) ? rawParams.interests : [];
-  const month = rawParams.month || getCurrentMonthShort();
-  const origin = rawParams.origin || 'New Delhi';
+  const travelers = Math.max(1, Math.min(20, Number(rawParams.travelers) || 2));
+  const days = Math.max(1, Math.min(30, Number(rawParams.days) || 5));
+  const style = normalizeStyle(rawParams.style);
+  const interests = normalizeInterests(rawParams.interests);
+  const month = normalizeMonth(rawParams.month);
+  const origin = (rawParams.origin && rawParams.origin.trim()) || 'Your Origin';
 
   const normalizedParams = { ...rawParams, budgetINR, travelers, days, style, interests, month, origin };
 
@@ -406,11 +448,12 @@ export async function generateTripPrediction(rawParams, apiKey = '') {
   }
 
   const budgetINR = parseBudgetINR(rawParams.budgetINR, 65000);
-  const travelers = Math.max(1, Math.min(10, Number(rawParams.travelers) || 2));
-  const days = Math.max(1, Math.min(14, Number(rawParams.days) || 5));
-  const style = rawParams.style || 'comfort';
-  const interests = rawParams.interests?.length ? rawParams.interests.join(', ') : 'Sightseeing, Local Culture, Food';
-  const month = rawParams.month || getCurrentMonthShort();
+  const travelers = Math.max(1, Math.min(20, Number(rawParams.travelers) || 2));
+  const days = Math.max(1, Math.min(30, Number(rawParams.days) || 5));
+  const style = normalizeStyle(rawParams.style);
+  const parsedInterests = normalizeInterests(rawParams.interests);
+  const interests = parsedInterests.length ? parsedInterests.join(', ') : 'Sightseeing, Local Culture, Food';
+  const month = normalizeMonth(rawParams.month);
   const origin = (rawParams.origin && rawParams.origin.trim()) || 'New Delhi';
   const destinationInstruction =
     rawParams.destination && rawParams.destination.trim()

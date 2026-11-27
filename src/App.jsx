@@ -7,7 +7,7 @@ import WorldTours from './pages/WorldTours';
 import AIPlanner from './pages/AIPlanner';
 import Destinations from './pages/Destinations';
 import Contact from './pages/Contact';
-import { generateTripPrediction, getCurrentMonthShort } from './services/travelPredictor';
+import { generateTripPrediction } from './services/travelPredictor';
 
 const STORAGE_KEY_API = 'travelsphere_gemini_api_key';
 
@@ -16,13 +16,13 @@ function AppRoutes() {
 
   const [tripParams, setTripParams] = useState({
     destination: '',
-    origin: 'New Delhi',
-    budgetINR: '75000',
-    travelers: 2,
-    days: 5,
-    style: 'comfort',
-    month: getCurrentMonthShort(),
-    interests: ['Beach', 'Adventure'],
+    origin: '',
+    budgetINR: '',
+    travelers: '',
+    days: '',
+    style: '',
+    month: '',
+    interests: '',
   });
 
   const [geminiApiKey, setGeminiApiKey] = useState(() => {
@@ -75,7 +75,13 @@ function AppRoutes() {
   };
 
   const handleQuickPlanDestination = (destinationName) => {
-    const nextParams = { ...tripParams, destination: destinationName };
+    const nextParams = {
+      ...tripParams,
+      destination: destinationName,
+      budgetINR: tripParams.budgetINR || '65000',
+      travelers: tripParams.travelers || '2',
+      days: tripParams.days || '5',
+    };
     handleGenerateTrip(nextParams, true);
   };
 

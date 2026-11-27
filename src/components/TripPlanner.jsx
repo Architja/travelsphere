@@ -1,10 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Search, Sparkles, Compass } from 'lucide-react';
 import './TripPlanner.css';
-
-const QUICK_DESTINATIONS = ['Bali', 'Goa', 'Kashmir', 'Dubai', 'Paris', 'Switzerland'];
-const INTEREST_OPTIONS = ['Beach', 'Mountain', 'Heritage', 'Adventure', 'City', 'Wellness', 'Food'];
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 const TripPlanner = ({
   params,
@@ -13,31 +9,44 @@ const TripPlanner = ({
   isGenerating,
   compact = false,
 }) => {
+  const [validationError, setValidationError] = useState('');
+
   const safeParams = params || {
     destination: '',
-    origin: 'New Delhi',
-    budgetINR: '75000',
-    travelers: 2,
-    days: 5,
-    style: 'comfort',
-    month: 'Dec',
-    interests: ['Beach', 'Adventure'],
+    origin: '',
+    budgetINR: '',
+    travelers: '',
+    days: '',
+    style: '',
+    month: '',
+    interests: '',
   };
 
   const updateField = (field, value) => {
+    if (validationError) setValidationError('');
     onChange?.({ ...safeParams, [field]: value });
-  };
-
-  const toggleInterest = (tag) => {
-    const current = Array.isArray(safeParams.interests) ? safeParams.interests : [];
-    const next = current.includes(tag)
-      ? current.filter((item) => item !== tag)
-      : [...current, tag];
-    updateField('interests', next);
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    const budgetVal = Number(String(safeParams.budgetINR).replace(/[^\d.]/g, ''));
+    const travelersVal = Number(safeParams.travelers);
+    const daysVal = Number(safeParams.days);
+
+    if (!budgetVal || budgetVal <= 0) {
+      setValidationError('Please enter your trip budget in ₹ INR.');
+      return;
+    }
+    if (!travelersVal || travelersVal <= 0) {
+      setValidationError('Please enter the number of travelers.');
+      return;
+    }
+    if (!daysVal || daysVal <= 0) {
+      setValidationError('Please enter how many days you plan to travel.');
+      return;
+    }
+
+    setValidationError('');
     onGenerate?.(safeParams);
   };
 
@@ -47,14 +56,14 @@ const TripPlanner = ({
     <form className="trip-planner glass" onSubmit={handleSubmit}>
       <div className="planner-fields">
         <div className="field">
-          <label>Where do you want to go? (Leave blank to auto-predict)</label>
+          <label>Where do you want to go? (Optional — leave blank to predict)</label>
           <div className="planner-input-group">
             <Search size={16} color="var(--primary-accent)" />
             <input
               type="text"
               value={safeParams.destination}
               onChange={(e) => updateField('destination', e.target.value)}
-              placeholder="e.g. Bali, Goa, Paris, Tokyo — or leave blank"
+              placeholder="Type any city or country..."
             />
             {safeParams.destination && (
               <button
@@ -67,71 +76,59 @@ const TripPlanner = ({
                   cursor: 'pointer',
                   fontSize: '0.75rem',
                 }}
-                title="Clear to auto-predict best match"
+                title="Clear destination"
               >
                 Clear
               </button>
             )}
           </div>
-          {!compact && (
-            <div className="chip-row" style={{ marginTop: '8px' }}>
-              <button
-                type="button"
-                className={`chip-btn ${isAutoPredict ? 'active' : ''}`}
-                onClick={() => updateField('destination', '')}
-              >
-                ✨ Auto-Predict
-              </button>
-              {QUICK_DESTINATIONS.map((city) => (
-                <button
-                  key={city}
-                  type="button"
-                  className={`chip-btn ${safeParams.destination.toLowerCase() === city.toLowerCase() ? 'active' : ''}`}
-                  onClick={() => updateField('destination', city)}
-                >
-                  {city}
-                </button>
-              ))}
-            </div>
-          )}
         </div>
 
-        <div className="field-row">
+        <div className="field-row-2">
           <div className="field">
             <label>Budget (₹ INR)</label>
             <input
               type="number"
-              min="5000"
-              step="1000"
+              min="1000"
+              step="500"
               value={safeParams.budgetINR}
               onChange={(e) => updateField('budgetINR', e.target.value)}
-              placeholder="75000"
+              placeholder="e.g. 75000"
             />
           </div>
           <div className="field">
             <label>Travelers</label>
-            <select
+            <input
+              type="number"
+              min="1"
+              max="20"
               value={safeParams.travelers}
-              onChange={(e) => updateField('travelers', Number(e.target.value))}
-            >
-              <option value={1}>1 Traveler</option>
-              <option value={2}>2 Travelers</option>
-              <option value={3}>3 Travelers</option>
-              <option value={4}>4 Travelers</option>
-              <option value={6}>6 Travelers</option>
-            </select>
+              onChange={(e) => updateField('travelers', e.target.value)}
+              placeholder="e.g. 2"
+            />
+          </div>
+        </div>
+
+        <div className="field-row-2">
+          <div className="field">
+            <label>Duration (Days)</label>
+            <input
+              type="number"
+              min="1"
+              max="30"
+              value={safeParams.days}
+              onChange={(e) => updateField('days', e.target.value)}
+              placeholder="e.g. 5"
+            />
           </div>
           <div className="field">
-            <label>Duration</label>
-            <select
-              value={safeParams.days}
-              onChange={(e) => updateField('days', Number(e.target.value))}
-            >
-              <option value={3}>3 Days</option>
-              <option value={5}>5 Days</option>
-              <option value={7}>7 Days</option>
-              <option value={10}>10 Days</option>
-            </select>
+            <label>Departure City</label>
+            <input
+              type="text"
+              value={safeParams.origin}
+              onChange={(e) => updateField('origin', e.target.value)}
+              placeholder="e.g. Mumbai, Delhi"
+            />
           </div>
         </div>
 
@@ -139,68 +136,41 @@ const TripPlanner = ({
           <>
             <div className="field-row-2">
               <div className="field">
-                <label>Departure City</label>
+                <label>Travel Month</label>
                 <input
                   type="text"
-                  value={safeParams.origin}
-                  onChange={(e) => updateField('origin', e.target.value)}
-                  placeholder="New Delhi / Mumbai"
+                  value={safeParams.month}
+                  onChange={(e) => updateField('month', e.target.value)}
+                  placeholder="e.g. December"
                 />
               </div>
               <div className="field">
-                <label>Travel Month</label>
-                <select
-                  value={safeParams.month}
-                  onChange={(e) => updateField('month', e.target.value)}
-                >
-                  {MONTHS.map((m) => (
-                    <option key={m} value={m}>
-                      {m}
-                    </option>
-                  ))}
-                </select>
+                <label>Travel Style</label>
+                <input
+                  type="text"
+                  value={safeParams.style}
+                  onChange={(e) => updateField('style', e.target.value)}
+                  placeholder="Budget, Comfort, or Luxury"
+                />
               </div>
             </div>
 
             <div className="field">
-              <label>Travel Style</label>
-              <div className="chip-row">
-                {[
-                  { id: 'budget', label: 'Budget Smart' },
-                  { id: 'comfort', label: 'Comfort' },
-                  { id: 'luxury', label: 'Luxury' },
-                ].map((tier) => (
-                  <button
-                    key={tier.id}
-                    type="button"
-                    className={`chip-btn ${safeParams.style === tier.id ? 'active' : ''}`}
-                    onClick={() => updateField('style', tier.id)}
-                  >
-                    {tier.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="field">
-              <label>Trip Interests (improves prediction match)</label>
-              <div className="chip-row">
-                {INTEREST_OPTIONS.map((tag) => {
-                  const active = (safeParams.interests || []).includes(tag);
-                  return (
-                    <button
-                      key={tag}
-                      type="button"
-                      className={`chip-btn ${active ? 'active' : ''}`}
-                      onClick={() => toggleInterest(tag)}
-                    >
-                      {tag}
-                    </button>
-                  );
-                })}
-              </div>
+              <label>Trip Interests & Preferences</label>
+              <input
+                type="text"
+                value={Array.isArray(safeParams.interests) ? safeParams.interests.join(', ') : safeParams.interests}
+                onChange={(e) => updateField('interests', e.target.value)}
+                placeholder="e.g. beaches, adventure, museums, local food"
+              />
             </div>
           </>
+        )}
+
+        {validationError && (
+          <div style={{ fontSize: '0.82rem', color: '#f87171', padding: '8px 10px', borderRadius: '8px', background: 'rgba(248, 113, 113, 0.12)', border: '1px solid rgba(248, 113, 113, 0.3)' }}>
+            {validationError}
+          </div>
         )}
 
         <button type="submit" className="btn-primary generate-btn" disabled={isGenerating}>
