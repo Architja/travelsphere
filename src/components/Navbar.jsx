@@ -29,7 +29,6 @@ const Navbar = () => {
           <li><NavLink to="/world-tours" className={({ isActive }) => isActive ? "active" : ""}>World Tours</NavLink></li>
           <li><NavLink to="/ai-planner" className={({ isActive }) => isActive ? "active" : ""}>AI Planner</NavLink></li>
           <li><NavLink to="/destinations" className={({ isActive }) => isActive ? "active" : ""}>Destinations</NavLink></li>
-          <li><NavLink to="/contact" className={({ isActive }) => isActive ? "active" : ""}>Contact</NavLink></li>
         </ul>
         <div className="navbar-actions">
           <Link to="/ai-planner" className="btn-primary">Start Planning</Link>

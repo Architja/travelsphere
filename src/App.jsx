@@ -6,7 +6,6 @@ import ExploreIndia from './pages/ExploreIndia';
 import WorldTours from './pages/WorldTours';
 import AIPlanner from './pages/AIPlanner';
 import Destinations from './pages/Destinations';
-import Contact from './pages/Contact';
 import { generateTripPrediction } from './services/travelPredictor';
 
 const STORAGE_KEY_API = 'travelsphere_gemini_api_key';
@@ -130,7 +129,6 @@ function AppRoutes() {
           path="/destinations"
           element={<Destinations onQuickPlan={handleQuickPlanDestination} />}
         />
-        <Route path="/contact" element={<Contact />} />
       </Routes>
     </div>
   );

@@ -301,31 +301,8 @@
   color: var(--text-secondary);
 }
 
-.contact-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 60px;
-}
-
-.input-group {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.input-wrapper input, .input-group textarea {
-  width: 100%;
-  background: rgba(0,0,0,0.3);
-  border: 1px solid rgba(255,255,255,0.1);
-  border-radius: 8px;
-  padding: 12px 16px;
-  color: white;
-  font-family: inherit;
-}
-
 @media (max-width: 960px) {
-  .planner-grid,
-  .contact-grid {
+  .planner-grid {
     grid-template-columns: 1fr;
   }
 }
