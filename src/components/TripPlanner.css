@@ -100,6 +100,28 @@
   transform: none;
 }
 
+.map-pick-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 122, 89, 0.45);
+  background: rgba(255, 122, 89, 0.16);
+  color: var(--primary-accent);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 0.2s;
+}
+
+.map-pick-btn:hover {
+  background: rgba(255, 122, 89, 0.3);
+  color: #ffffff;
+}
+
 @media (max-width: 600px) {
   .field-row-2 {
     grid-template-columns: 1fr;

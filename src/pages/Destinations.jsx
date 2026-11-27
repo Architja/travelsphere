@@ -1,27 +1,61 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { Search, Sparkles } from 'lucide-react';
+import { Search, Sparkles, MapPin, LayoutGrid } from 'lucide-react';
 import { DESTINATIONS_CATALOG } from '../data/destinationsData';
 import { formatINR } from '../services/travelPredictor';
+import { reverseGeocode } from '../services/geocoding';
+import InteractiveMap from '../components/InteractiveMap';
 import './Pages.css';
 
 const Destinations = ({ onQuickPlan }) => {
   const [activeFilter, setActiveFilter] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
+  const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'map'
+  const [customPin, setCustomPin] = useState(null);
   const filters = ['All', 'Beach', 'Mountain', 'City', 'Heritage', 'Adventure', 'Luxury', 'Wellness', 'Food'];
 
-  const filteredDestinations = DESTINATIONS_CATALOG.filter((dest) => {
-    const matchesCategory =
-      activeFilter === 'All' ||
-      dest.categories.some((cat) => cat.toLowerCase() === activeFilter.toLowerCase());
-    const q = searchQuery.trim().toLowerCase();
-    const matchesSearch =
-      !q ||
-      dest.name.toLowerCase().includes(q) ||
-      dest.country.toLowerCase().includes(q) ||
-      dest.tagline.toLowerCase().includes(q);
-    return matchesCategory && matchesSearch;
-  });
+  const filteredDestinations = useMemo(
+    () =>
+      DESTINATIONS_CATALOG.filter((dest) => {
+        const matchesCategory =
+          activeFilter === 'All' ||
+          dest.categories.some((cat) => cat.toLowerCase() === activeFilter.toLowerCase());
+        const q = searchQuery.trim().toLowerCase();
+        const matchesSearch =
+          !q ||
+          dest.name.toLowerCase().includes(q) ||
+          dest.country.toLowerCase().includes(q) ||
+          dest.tagline.toLowerCase().includes(q);
+        return matchesCategory && matchesSearch;
+      }),
+    [activeFilter, searchQuery]
+  );
+
+  const mapMarkers = useMemo(
+    () =>
+      filteredDestinations.map((dest) => {
+        const sampleCost = dest.dailyPerPersonINR.comfort * dest.idealDays[0] + dest.flightBasePerPersonINR;
+        return {
+          id: dest.id,
+          name: dest.name,
+          subtitle: `${dest.country} • ${dest.categories.slice(0, 3).join(', ')}`,
+          priceLabel: `From ${formatINR(sampleCost)}`,
+          image: dest.image,
+          lat: dest.lat,
+          lng: dest.lng,
+          variant: 'gold',
+          badge: '★',
+          actionLabel: 'Predict This Trip',
+        };
+      }),
+    [filteredDestinations]
+  );
+
+  const handleMapClick = async ({ lat, lng }) => {
+    setCustomPin({ lat, lng, name: 'Finding location...', resolving: true });
+    const placeName = await reverseGeocode(lat, lng);
+    setCustomPin({ lat, lng, name: placeName, resolving: false });
+  };
 
   return (
     <div className="page-container">
@@ -29,21 +63,63 @@ const Destinations = ({ onQuickPlan }) => {
         <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '16px' }}>
           <div>
             <h1 className="text-gradient" style={{ fontSize: '3rem' }}>Top Destinations</h1>
-            <p style={{ color: 'var(--text-secondary)' }}>Filter by travel vibe or click any destination to predict its cost & itinerary.</p>
+            <p style={{ color: 'var(--text-secondary)' }}>Filter by travel vibe, switch to Map View to click any spot worldwide, or predict costs instantly.</p>
           </div>
-          <div className="glass" style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 16px', minWidth: '250px' }}>
-            <Search size={16} color="var(--primary-accent)" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search destinations..."
-              style={{ background: 'transparent', border: 'none', color: 'white', outline: 'none', width: '100%' }}
-            />
+          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+            <div className="glass" style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 16px', minWidth: '240px' }}>
+              <Search size={16} color="var(--primary-accent)" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search destinations..."
+                style={{ background: 'transparent', border: 'none', color: 'white', outline: 'none', width: '100%' }}
+              />
+            </div>
+            <div className="glass" style={{ display: 'flex', padding: '4px', borderRadius: '12px', gap: '4px' }}>
+              <button
+                type="button"
+                onClick={() => setViewMode('grid')}
+                style={{
+                  padding: '7px 12px',
+                  borderRadius: '8px',
+                  border: 'none',
+                  cursor: 'pointer',
+                  fontSize: '0.82rem',
+                  fontWeight: 600,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  background: viewMode === 'grid' ? 'var(--primary-accent)' : 'transparent',
+                  color: 'white',
+                }}
+              >
+                <LayoutGrid size={14} /> Grid
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('map')}
+                style={{
+                  padding: '7px 12px',
+                  borderRadius: '8px',
+                  border: 'none',
+                  cursor: 'pointer',
+                  fontSize: '0.82rem',
+                  fontWeight: 600,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  background: viewMode === 'map' ? 'var(--primary-accent)' : 'transparent',
+                  color: 'white',
+                }}
+              >
+                <MapPin size={14} /> Map
+              </button>
+            </div>
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: '10px', marginBottom: '36px', overflowX: 'auto', paddingBottom: '8px' }}>
+        <div style={{ display: 'flex', gap: '10px', marginBottom: '28px', overflowX: 'auto', paddingBottom: '8px' }}>
           {filters.map((filter) => (
             <button
               key={filter}
@@ -65,7 +141,35 @@ const Destinations = ({ onQuickPlan }) => {
           ))}
         </div>
 
-        {filteredDestinations.length === 0 ? (
+        {viewMode === 'map' ? (
+          <div className="glass" style={{ padding: '20px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '14px' }}>
+              <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
+                Click any star pin for a curated destination, or click <strong>anywhere on the map</strong> to select a custom spot.
+              </p>
+              {customPin && (
+                <button
+                  type="button"
+                  className="btn-primary"
+                  disabled={customPin.resolving}
+                  onClick={() => onQuickPlan?.(customPin.name)}
+                  style={{ padding: '8px 16px', fontSize: '0.84rem' }}
+                >
+                  {customPin.resolving ? 'Detecting location...' : `Predict Trip for ${customPin.name}`}
+                </button>
+              )}
+            </div>
+            <InteractiveMap
+              center={[23.5, 45.0]}
+              zoom={2}
+              height="520px"
+              markers={mapMarkers}
+              selectedCoords={customPin ? { lat: customPin.lat, lng: customPin.lng } : null}
+              onMapClick={handleMapClick}
+              onMarkerSelect={(m) => onQuickPlan?.(m.name)}
+            />
+          </div>
+        ) : filteredDestinations.length === 0 ? (
           <div className="glass" style={{ padding: '48px', textAlign: 'center' }}>
             <p style={{ color: 'var(--text-secondary)', marginBottom: '16px' }}>
               No catalog destinations matched "{searchQuery}" under {activeFilter}.
@@ -75,7 +179,7 @@ const Destinations = ({ onQuickPlan }) => {
               className="btn-primary"
               onClick={() => onQuickPlan?.(searchQuery || '')}
             >
-              Predict Custom Trip with AI
+              Predict Custom Trip
             </button>
           </div>
         ) : (

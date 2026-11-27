@@ -21,6 +21,7 @@ import {
   Info,
 } from 'lucide-react';
 import TripPlanner from '../components/TripPlanner';
+import InteractiveMap from '../components/InteractiveMap';
 import { formatINR } from '../services/travelPredictor';
 import './Pages.css';
 
@@ -546,11 +547,28 @@ const AIPlanner = ({
 
                   {activeTab === 'map' && (
                     <div className="cards-stack">
+                      {tripPlan.spots.some((s) => typeof s.lat === 'number' && typeof s.lng === 'number') && (
+                        <InteractiveMap
+                          height="340px"
+                          fitMarkers
+                          markers={tripPlan.spots
+                            .filter((s) => typeof s.lat === 'number' && typeof s.lng === 'number')
+                            .map((s, idx) => ({
+                              id: `${s.name}-${idx}`,
+                              name: s.name,
+                              subtitle: `${s.category} • Best: ${s.bestTime}`,
+                              lat: s.lat,
+                              lng: s.lng,
+                              badge: idx + 1,
+                            }))}
+                        />
+                      )}
+
                       <div className="info-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
                         <div>
                           <h4 style={{ marginBottom: '4px' }}>Explore {tripPlan.destination} Spots</h4>
                           <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                            Click any landmark to open exact coordinates and directions in Google Maps.
+                            View pinned landmarks above or click any spot below to open directions in Google Maps.
                           </p>
                         </div>
                         <a
