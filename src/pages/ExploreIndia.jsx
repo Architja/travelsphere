@@ -2,9 +2,8 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { DESTINATIONS_CATALOG } from '../data/destinationsData';
+import { DESTINATIONS_CATALOG, DESTINATION_IMAGES } from '../data/destinationsData';
 import { formatINR } from '../services/travelPredictor';
-import kashmirImg from '../assets/images/dest_kashmir_1780760001882.png';
 import './Pages.css';
 
 const INDIA_DESTINATIONS = DESTINATIONS_CATALOG.filter((d) => d.region === 'India');
@@ -30,7 +29,7 @@ const ExploreIndia = ({ onQuickPlan }) => {
         </div>
 
         <div className="page-hero-banner glass">
-          <img src={kashmirImg} alt="Incredible India" className="banner-bg" />
+          <img src={DESTINATION_IMAGES.kashmir} alt="Incredible India" className="banner-bg" />
           <div className="banner-content">
             <h2>Incredible India Awaits</h2>
             <p>From Himalayan passes and living root bridges to coral islands and royal palaces.</p>

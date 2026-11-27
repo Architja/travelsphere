@@ -44,20 +44,37 @@ export function normalizeInterests(rawInterests) {
 
 export function resolveDestinationImage(name = '') {
   const lower = name.toLowerCase();
-  if (lower.includes('bali') || lower.includes('indonesia') || lower.includes('thailand') || lower.includes('maldives') || lower.includes('vietnam')) {
-    return DESTINATION_IMAGES.bali;
-  }
-  if (lower.includes('dubai') || lower.includes('uae') || lower.includes('singapore') || lower.includes('japan') || lower.includes('tokyo') || lower.includes('new york') || lower.includes('nyc')) {
-    return DESTINATION_IMAGES.dubai;
-  }
-  if (lower.includes('goa') || lower.includes('kerala') || lower.includes('andaman') || lower.includes('coorg')) {
-    return DESTINATION_IMAGES.goa;
-  }
-  if (lower.includes('kashmir') || lower.includes('switzerland') || lower.includes('himachal') || lower.includes('ladakh') || lower.includes('manali') || lower.includes('uttarakhand') || lower.includes('rishikesh') || lower.includes('nainital') || lower.includes('darjeeling') || lower.includes('sikkim') || lower.includes('meghalaya') || lower.includes('shillong')) {
-    return DESTINATION_IMAGES.kashmir;
-  }
-  if (lower.includes('paris') || lower.includes('europe') || lower.includes('london') || lower.includes('edinburgh') || lower.includes('italy') || lower.includes('rome') || lower.includes('florence') || lower.includes('varanasi') || lower.includes('jaipur') || lower.includes('rajasthan') || lower.includes('udaipur')) {
-    return DESTINATION_IMAGES.paris;
+  const rules = [
+    [['goa', 'palolem', 'baga'], DESTINATION_IMAGES.goa],
+    [['kashmir', 'srinagar', 'gulmarg', 'pahalgam', 'dal lake'], DESTINATION_IMAGES.kashmir],
+    [['kerala', 'munnar', 'alleppey', 'kochi'], DESTINATION_IMAGES.kerala],
+    [['rajasthan', 'jaipur', 'udaipur', 'jodhpur', 'hawa mahal'], DESTINATION_IMAGES.rajasthan],
+    [['himachal', 'manali', 'shimla', 'solang', 'dharamshala'], DESTINATION_IMAGES.himachal],
+    [['ladakh', 'leh', 'pangong', 'nubra'], DESTINATION_IMAGES.ladakh],
+    [['uttarakhand', 'rishikesh', 'nainital', 'mussoorie', 'haridwar'], DESTINATION_IMAGES.uttarakhand],
+    [['andaman', 'havelock', 'port blair', 'radhanagar'], DESTINATION_IMAGES.andaman],
+    [['varanasi', 'kashi', 'banaras'], DESTINATION_IMAGES.varanasi],
+    [['coorg', 'mysuru', 'mysore', 'kodagu'], DESTINATION_IMAGES.coorg],
+    [['darjeeling', 'sikkim', 'gangtok'], DESTINATION_IMAGES.darjeeling],
+    [['meghalaya', 'shillong', 'cherrapunji', 'dawki'], DESTINATION_IMAGES.meghalaya],
+    [['bali', 'ubud', 'seminyak', 'indonesia'], DESTINATION_IMAGES.bali],
+    [['dubai', 'uae', 'abu dhabi', 'burj'], DESTINATION_IMAGES.dubai],
+    [['paris', 'eiffel', 'france'], DESTINATION_IMAGES.paris],
+    [['switzerland', 'zurich', 'interlaken', 'lucerne', 'zermatt', 'matterhorn'], DESTINATION_IMAGES.switzerland],
+    [['singapore', 'marina bay', 'sentosa'], DESTINATION_IMAGES.singapore],
+    [['thailand', 'bangkok', 'phuket', 'krabi'], DESTINATION_IMAGES.thailand],
+    [['japan', 'tokyo', 'kyoto', 'fuji', 'osaka'], DESTINATION_IMAGES.japan],
+    [['maldives', 'male', 'maafushi'], DESTINATION_IMAGES.maldives],
+    [['italy', 'rome', 'florence', 'amalfi', 'venice', 'milan'], DESTINATION_IMAGES.italy],
+    [['vietnam', 'hanoi', 'ha long', 'halong', 'da nang', 'hoi an'], DESTINATION_IMAGES.vietnam],
+    [['london', 'edinburgh', 'uk', 'united kingdom', 'britain', 'scotland'], DESTINATION_IMAGES.london],
+    [['new york', 'nyc', 'manhattan', 'brooklyn'], DESTINATION_IMAGES.newyork],
+  ];
+
+  for (const [keywords, img] of rules) {
+    if (keywords.some((k) => lower.includes(k))) {
+      return img;
+    }
   }
   return DESTINATION_IMAGES.default;
 }

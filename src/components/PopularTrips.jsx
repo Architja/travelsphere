@@ -1,14 +1,12 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { MapPin, Calendar, Star } from 'lucide-react';
-import kashmirImg from '../assets/images/dest_kashmir_1780760001882.png';
-import goaImg from '../assets/images/dest_goa_1780759988587.png';
-import baliImg from '../assets/images/dest_bali_1780760018322.png';
+import { DESTINATION_IMAGES } from '../data/destinationsData';
 
 const TRIPS = [
-  { title: 'Kashmir Paradise', target: 'Kashmir', location: 'India', days: '5 Days', price: '₹45,000', rating: 4.9, img: kashmirImg },
-  { title: 'Goa Beaches', target: 'Goa', location: 'India', days: '4 Days', price: '₹25,000', rating: 4.7, img: goaImg },
-  { title: 'Bali Escape', target: 'Bali', location: 'Indonesia', days: '7 Days', price: '₹75,000', rating: 4.8, img: baliImg },
+  { title: 'Kashmir Paradise', target: 'Kashmir', location: 'India', days: '5 Days', price: '₹45,000', rating: 4.9, img: DESTINATION_IMAGES.kashmir },
+  { title: 'Goa Beaches', target: 'Goa', location: 'India', days: '4 Days', price: '₹25,000', rating: 4.7, img: DESTINATION_IMAGES.goa },
+  { title: 'Bali Escape', target: 'Bali', location: 'Indonesia', days: '7 Days', price: '₹75,000', rating: 4.8, img: DESTINATION_IMAGES.bali },
 ];
 
 const PopularTrips = ({ onQuickPlan }) => {

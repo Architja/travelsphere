@@ -1,16 +1,54 @@
 import airplaneImg from '../assets/images/airplane_window_1780759975271.png';
-import baliImg from '../assets/images/dest_bali_1780760018322.png';
-import dubaiImg from '../assets/images/dest_dubai_1780760041919.png';
-import goaImg from '../assets/images/dest_goa_1780759988587.png';
-import kashmirImg from '../assets/images/dest_kashmir_1780760001882.png';
-import parisImg from '../assets/images/dest_paris_1780760055959.png';
+import goaImg from '../assets/images/destinations/goa.jpg';
+import kashmirImg from '../assets/images/destinations/kashmir.jpg';
+import keralaImg from '../assets/images/destinations/kerala.jpg';
+import rajasthanImg from '../assets/images/destinations/rajasthan.jpg';
+import himachalImg from '../assets/images/destinations/himachal.jpg';
+import ladakhImg from '../assets/images/destinations/ladakh.jpg';
+import uttarakhandImg from '../assets/images/destinations/uttarakhand.jpg';
+import andamanImg from '../assets/images/destinations/andaman.jpg';
+import varanasiImg from '../assets/images/destinations/varanasi.jpg';
+import coorgImg from '../assets/images/destinations/coorg.jpg';
+import darjeelingImg from '../assets/images/destinations/darjeeling.jpg';
+import meghalayaImg from '../assets/images/destinations/meghalaya.jpg';
+import baliImg from '../assets/images/destinations/bali.jpg';
+import dubaiImg from '../assets/images/destinations/dubai.jpg';
+import parisImg from '../assets/images/destinations/paris.jpg';
+import switzerlandImg from '../assets/images/destinations/switzerland.jpg';
+import singaporeImg from '../assets/images/destinations/singapore.jpg';
+import thailandImg from '../assets/images/destinations/thailand.jpg';
+import japanImg from '../assets/images/destinations/japan.jpg';
+import maldivesImg from '../assets/images/destinations/maldives.jpg';
+import italyImg from '../assets/images/destinations/italy.jpg';
+import vietnamImg from '../assets/images/destinations/vietnam.jpg';
+import londonImg from '../assets/images/destinations/london.jpg';
+import newyorkImg from '../assets/images/destinations/newyork.jpg';
 
 export const DESTINATION_IMAGES = {
-  bali: baliImg,
-  dubai: dubaiImg,
   goa: goaImg,
   kashmir: kashmirImg,
+  kerala: keralaImg,
+  rajasthan: rajasthanImg,
+  himachal: himachalImg,
+  ladakh: ladakhImg,
+  uttarakhand: uttarakhandImg,
+  andaman: andamanImg,
+  varanasi: varanasiImg,
+  coorg: coorgImg,
+  darjeeling: darjeelingImg,
+  meghalaya: meghalayaImg,
+  bali: baliImg,
+  dubai: dubaiImg,
   paris: parisImg,
+  switzerland: switzerlandImg,
+  singapore: singaporeImg,
+  thailand: thailandImg,
+  japan: japanImg,
+  maldives: maldivesImg,
+  italy: italyImg,
+  vietnam: vietnamImg,
+  london: londonImg,
+  newyork: newyorkImg,
   default: airplaneImg,
 };
 
@@ -207,7 +245,7 @@ export const DESTINATIONS_CATALOG = [
     flightHours: '9h 10m',
     airportCode: 'ZRH',
     tagline: 'Glacier express railways, emerald alpine lakes & Jungfraujoch snow peaks',
-    image: kashmirImg,
+    image: switzerlandImg,
     lat: 46.8182,
     lng: 8.2275,
     spots: [
@@ -242,7 +280,7 @@ export const DESTINATIONS_CATALOG = [
     flightHours: '2h 45m',
     airportCode: 'COK',
     tagline: 'Emerald backwater houseboats, misty Munnar tea gardens & Ayurveda retreats',
-    image: goaImg,
+    image: keralaImg,
     lat: 10.8505,
     lng: 76.2711,
     spots: [
@@ -276,7 +314,7 @@ export const DESTINATIONS_CATALOG = [
     flightHours: '1h 30m',
     airportCode: 'JAI',
     tagline: 'Royal hilltop forts, shimmering lake palaces & colorful desert bazaars',
-    image: parisImg,
+    image: rajasthanImg,
     lat: 26.9124,
     lng: 75.7873,
     spots: [
@@ -309,7 +347,7 @@ export const DESTINATIONS_CATALOG = [
     flightHours: '5h 30m',
     airportCode: 'SIN',
     tagline: 'Futuristic Gardens by the Bay, Sentosa thrills & Michelin hawker dining',
-    image: dubaiImg,
+    image: singaporeImg,
     lat: 1.3521,
     lng: 103.8198,
     spots: [
@@ -341,7 +379,7 @@ export const DESTINATIONS_CATALOG = [
     flightHours: '1h 35m',
     airportCode: 'KUU',
     tagline: 'Cedar valleys, Solang adventure trails & Himalayan mountain cafés',
-    image: kashmirImg,
+    image: himachalImg,
     lat: 32.2432,
     lng: 77.1892,
     spots: [
@@ -373,7 +411,7 @@ export const DESTINATIONS_CATALOG = [
     flightHours: '4h 30m',
     airportCode: 'BKK',
     tagline: 'Golden temples, emerald Andaman islands & buzzing night food markets',
-    image: baliImg,
+    image: thailandImg,
     lat: 13.7563,
     lng: 100.5018,
     spots: [
@@ -405,7 +443,7 @@ export const DESTINATIONS_CATALOG = [
     flightHours: '1h 30m',
     airportCode: 'IXL',
     tagline: 'High-altitude turquoise lakes, ancient cliffside monasteries & dramatic passes',
-    image: kashmirImg,
+    image: ladakhImg,
     lat: 34.1526,
     lng: 77.5771,
     spots: [
@@ -438,7 +476,7 @@ export const DESTINATIONS_CATALOG = [
     flightHours: '1h 15m',
     airportCode: 'DED',
     tagline: 'Sacred Ganga riverbanks, yoga retreats, emerald hill lakes & white-water rafting',
-    image: kashmirImg,
+    image: uttarakhandImg,
     lat: 30.0869,
     lng: 78.2676,
     spots: [
@@ -470,7 +508,7 @@ export const DESTINATIONS_CATALOG = [
     flightHours: '3h 15m',
     airportCode: 'IXZ',
     tagline: 'Crystal-clear coral reefs, bioluminescent lagoons & white-sand island beaches',
-    image: goaImg,
+    image: andamanImg,
     lat: 11.7401,
     lng: 92.6586,
     spots: [
@@ -502,7 +540,7 @@ export const DESTINATIONS_CATALOG = [
     flightHours: '1h 25m',
     airportCode: 'VNS',
     tagline: 'Timeless riverside ghats, sunrise wooden boat rides & ancient spiritual heritage',
-    image: parisImg,
+    image: varanasiImg,
     lat: 25.3176,
     lng: 82.9739,
     spots: [
@@ -534,7 +572,7 @@ export const DESTINATIONS_CATALOG = [
     flightHours: '2h 30m',
     airportCode: 'MYQ',
     tagline: 'Misty coffee estates, cascading Western Ghats waterfalls & royal Mysore Palace',
-    image: goaImg,
+    image: coorgImg,
     lat: 12.3375,
     lng: 75.8069,
     spots: [
@@ -566,7 +604,7 @@ export const DESTINATIONS_CATALOG = [
     flightHours: '2h 10m',
     airportCode: 'IXB',
     tagline: 'Kanchenjunga sunrises, UNESCO Himalayan Toy Train & glacial alpine lakes',
-    image: kashmirImg,
+    image: darjeelingImg,
     lat: 27.041,
     lng: 88.2663,
     spots: [
@@ -598,7 +636,7 @@ export const DESTINATIONS_CATALOG = [
     flightHours: '2h 30m',
     airportCode: 'GAU',
     tagline: 'Living root bridges, glass-clear Dawki rivers & misty cliffside waterfalls',
-    image: kashmirImg,
+    image: meghalayaImg,
     lat: 25.5788,
     lng: 91.8933,
     spots: [
@@ -630,7 +668,7 @@ export const DESTINATIONS_CATALOG = [
     flightHours: '8h 45m',
     airportCode: 'HND',
     tagline: 'Neon Tokyo skylines, Kyoto bamboo shrines, Shinkansen bullet trains & Michelin ramen',
-    image: dubaiImg,
+    image: japanImg,
     lat: 35.6762,
     lng: 139.6503,
     spots: [
@@ -663,7 +701,7 @@ export const DESTINATIONS_CATALOG = [
     flightHours: '4h 10m',
     airportCode: 'MLE',
     tagline: 'Turquoise coral atolls, overwater lagoon villas & manta ray snorkeling',
-    image: baliImg,
+    image: maldivesImg,
     lat: 3.2028,
     lng: 73.2207,
     spots: [
@@ -695,7 +733,7 @@ export const DESTINATIONS_CATALOG = [
     flightHours: '9h 00m',
     airportCode: 'FCO',
     tagline: 'Ancient Roman arenas, Renaissance art, cliffside Amalfi lemons & artisan gelato',
-    image: parisImg,
+    image: italyImg,
     lat: 41.9028,
     lng: 12.4964,
     spots: [
@@ -728,7 +766,7 @@ export const DESTINATIONS_CATALOG = [
     flightHours: '4h 50m',
     airportCode: 'HAN',
     tagline: 'Emerald limestone karst bays, lantern-lit Hoi An & bustling street-food cafés',
-    image: baliImg,
+    image: vietnamImg,
     lat: 21.0278,
     lng: 105.8342,
     spots: [
@@ -760,7 +798,7 @@ export const DESTINATIONS_CATALOG = [
     flightHours: '9h 30m',
     airportCode: 'LHR',
     tagline: 'Royal palaces, West End theatres, historic castles & Thames skyline views',
-    image: parisImg,
+    image: londonImg,
     lat: 51.5072,
     lng: -0.1276,
     spots: [
@@ -792,7 +830,7 @@ export const DESTINATIONS_CATALOG = [
     flightHours: '15h 00m',
     airportCode: 'JFK',
     tagline: 'Manhattan skyscrapers, Broadway lights, Central Park & iconic Brooklyn views',
-    image: dubaiImg,
+    image: newyorkImg,
     lat: 40.7128,
     lng: -74.006,
     spots: [

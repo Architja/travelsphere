@@ -1,7 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import parisImg from '../assets/images/dest_paris_1780760055959.png';
-import dubaiImg from '../assets/images/dest_dubai_1780760041919.png';
+import { DESTINATION_IMAGES } from '../data/destinationsData';
 
 const TopDestinations = ({ onQuickPlan }) => {
   return (
@@ -18,7 +17,7 @@ const TopDestinations = ({ onQuickPlan }) => {
           viewport={{ once: true }}
           onClick={() => onQuickPlan?.('Paris')}
         >
-          <img src={parisImg} alt="Paris" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+          <img src={DESTINATION_IMAGES.paris} alt="Paris" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
           <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.9), transparent)', padding: '30px' }}>
             <h3 style={{ fontSize: '2rem', marginBottom: '8px' }}>Paris, France</h3>
             <p style={{ color: 'rgba(255,255,255,0.8)' }}>The city of lights and love — click to predict trip.</p>
@@ -32,7 +31,7 @@ const TopDestinations = ({ onQuickPlan }) => {
           viewport={{ once: true }}
           onClick={() => onQuickPlan?.('Dubai')}
         >
-          <img src={dubaiImg} alt="Dubai" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+          <img src={DESTINATION_IMAGES.dubai} alt="Dubai" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
           <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.9), transparent)', padding: '30px' }}>
             <h3 style={{ fontSize: '1.5rem', marginBottom: '8px' }}>Dubai, UAE</h3>
             <p style={{ color: 'rgba(255,255,255,0.8)' }}>Luxury and futuristic architecture — click to predict trip.</p>
