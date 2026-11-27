@@ -44,19 +44,19 @@ export function normalizeInterests(rawInterests) {
 
 export function resolveDestinationImage(name = '') {
   const lower = name.toLowerCase();
-  if (lower.includes('bali') || lower.includes('indonesia') || lower.includes('thailand') || lower.includes('maldives')) {
+  if (lower.includes('bali') || lower.includes('indonesia') || lower.includes('thailand') || lower.includes('maldives') || lower.includes('vietnam')) {
     return DESTINATION_IMAGES.bali;
   }
-  if (lower.includes('dubai') || lower.includes('uae') || lower.includes('singapore')) {
+  if (lower.includes('dubai') || lower.includes('uae') || lower.includes('singapore') || lower.includes('japan') || lower.includes('tokyo') || lower.includes('new york') || lower.includes('nyc')) {
     return DESTINATION_IMAGES.dubai;
   }
-  if (lower.includes('goa') || lower.includes('kerala') || lower.includes('andaman')) {
+  if (lower.includes('goa') || lower.includes('kerala') || lower.includes('andaman') || lower.includes('coorg')) {
     return DESTINATION_IMAGES.goa;
   }
-  if (lower.includes('kashmir') || lower.includes('switzerland') || lower.includes('himachal') || lower.includes('ladakh') || lower.includes('manali')) {
+  if (lower.includes('kashmir') || lower.includes('switzerland') || lower.includes('himachal') || lower.includes('ladakh') || lower.includes('manali') || lower.includes('uttarakhand') || lower.includes('rishikesh') || lower.includes('nainital') || lower.includes('darjeeling') || lower.includes('sikkim') || lower.includes('meghalaya') || lower.includes('shillong')) {
     return DESTINATION_IMAGES.kashmir;
   }
-  if (lower.includes('paris') || lower.includes('europe') || lower.includes('london') || lower.includes('rome') || lower.includes('jaipur') || lower.includes('rajasthan') || lower.includes('udaipur')) {
+  if (lower.includes('paris') || lower.includes('europe') || lower.includes('london') || lower.includes('edinburgh') || lower.includes('italy') || lower.includes('rome') || lower.includes('florence') || lower.includes('varanasi') || lower.includes('jaipur') || lower.includes('rajasthan') || lower.includes('udaipur')) {
     return DESTINATION_IMAGES.paris;
   }
   return DESTINATION_IMAGES.default;
@@ -282,6 +282,7 @@ function buildCustomFallbackDestination(query, params) {
     'india', 'manali', 'shimla', 'ladakh', 'rishikesh', 'varanasi', 'ooty', 'coorg',
     'munnar', 'darjeeling', 'andaman', 'hampi', 'himachal', 'uttarakhand', 'sikkim',
     'mussoorie', 'nainital', 'pondicherry', 'goa', 'kashmir', 'kerala', 'jaipur', 'udaipur',
+    'meghalaya', 'shillong', 'mysore', 'mysuru', 'srinagar', 'leh',
   ].some((k) => name.toLowerCase().includes(k));
   return {
     id: name.toLowerCase().replace(/\s+/g, '-'),
