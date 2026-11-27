@@ -382,6 +382,8 @@ export function predictTravelPlanLocal(rawParams, fallbackReason = null) {
     country: dest.country,
     tagline: dest.tagline,
     image: dest.image || resolveDestinationImage(dest.name),
+    lat: dest.lat ?? null,
+    lng: dest.lng ?? null,
     days,
     travelers,
     style,
@@ -587,6 +589,7 @@ Requirements:
       }
 
       const ai = extractJsonFromText(rawText);
+      const matchedCatalog = findCatalogDestination(ai.destination) || null;
       const estimatedTotal = Number(ai?.costPrediction?.estimatedTotalINR) || localBaseline.costPrediction.estimatedTotalINR;
       const nights = Math.max(1, days - 1);
 
@@ -630,6 +633,8 @@ Requirements:
         country: ai.country || localBaseline.country,
         tagline: ai.tagline || localBaseline.tagline,
         image: resolveDestinationImage(ai.destination || localBaseline.destination),
+        lat: matchedCatalog?.lat ?? ai?.spots?.[0]?.lat ?? localBaseline.lat ?? null,
+        lng: matchedCatalog?.lng ?? ai?.spots?.[0]?.lng ?? localBaseline.lng ?? null,
         matchScore: Math.min(100, Math.max(1, Number(ai.matchScore) || localBaseline.matchScore)),
         matchReason: ai.matchReason || localBaseline.matchReason,
         bestTimeToVisit: ai.bestTimeToVisit || localBaseline.bestTimeToVisit,

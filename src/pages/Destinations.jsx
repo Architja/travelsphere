@@ -1,16 +1,16 @@
 import React, { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { Search, Sparkles, MapPin, LayoutGrid } from 'lucide-react';
+import { Search, Sparkles, MapPin, LayoutGrid, Navigation } from 'lucide-react';
 import { DESTINATIONS_CATALOG } from '../data/destinationsData';
 import { formatINR } from '../services/travelPredictor';
 import { reverseGeocode } from '../services/geocoding';
 import InteractiveMap from '../components/InteractiveMap';
 import './Pages.css';
 
-const Destinations = ({ onQuickPlan }) => {
+const Destinations = ({ onQuickPlan, onStartLiveRoute }) => {
   const [activeFilter, setActiveFilter] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
-  const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'map'
+  const [viewMode, setViewMode] = useState('grid');
   const [customPin, setCustomPin] = useState(null);
   const filters = ['All', 'Beach', 'Mountain', 'City', 'Heritage', 'Adventure', 'Luxury', 'Wellness', 'Food'];
 
@@ -45,7 +45,7 @@ const Destinations = ({ onQuickPlan }) => {
           lng: dest.lng,
           variant: 'gold',
           badge: '★',
-          actionLabel: 'Predict This Trip',
+          actionLabel: 'Select & Start Live Route',
         };
       }),
     [filteredDestinations]
@@ -63,7 +63,7 @@ const Destinations = ({ onQuickPlan }) => {
         <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '16px' }}>
           <div>
             <h1 className="text-gradient" style={{ fontSize: '3rem' }}>Top India Destinations</h1>
-            <p style={{ color: 'var(--text-secondary)' }}>Filter by travel vibe, switch to the India Map to click any spot, or predict costs instantly.</p>
+            <p style={{ color: 'var(--text-secondary)' }}>Filter by travel vibe, switch to the India Map to click any spot, or start a live GPS route.</p>
           </div>
           <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
             <div className="glass" style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 16px', minWidth: '240px' }}>
@@ -145,18 +145,42 @@ const Destinations = ({ onQuickPlan }) => {
           <div className="glass" style={{ padding: '20px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '14px' }}>
               <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
-                Click any star pin for a curated Indian destination, or click <strong>anywhere on the India map</strong> to select a custom spot.
+                Click any star pin or click <strong>anywhere on the India map</strong> to select a spot and start a live route from your phone.
               </p>
               {customPin && (
-                <button
-                  type="button"
-                  className="btn-primary"
-                  disabled={customPin.resolving}
-                  onClick={() => onQuickPlan?.(customPin.name)}
-                  style={{ padding: '8px 16px', fontSize: '0.84rem' }}
-                >
-                  {customPin.resolving ? 'Detecting location...' : `Predict Trip for ${customPin.name}`}
-                </button>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    disabled={customPin.resolving}
+                    onClick={() => onQuickPlan?.(customPin.name)}
+                    style={{ padding: '8px 14px', fontSize: '0.84rem' }}
+                  >
+                    {customPin.resolving ? 'Detecting location...' : `Predict Trip: ${customPin.name}`}
+                  </button>
+                  {onStartLiveRoute && (
+                    <button
+                      type="button"
+                      disabled={customPin.resolving}
+                      onClick={() => onStartLiveRoute(customPin.name, { lat: customPin.lat, lng: customPin.lng })}
+                      style={{
+                        padding: '8px 14px',
+                        borderRadius: '8px',
+                        border: '1px solid rgba(59, 130, 246, 0.55)',
+                        background: 'rgba(59, 130, 246, 0.22)',
+                        color: '#93c5fd',
+                        cursor: customPin.resolving ? 'not-allowed' : 'pointer',
+                        fontSize: '0.84rem',
+                        fontWeight: 600,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                      }}
+                    >
+                      <Navigation size={14} /> Start Live Route
+                    </button>
+                  )}
+                </div>
               )}
             </div>
             <InteractiveMap
@@ -167,7 +191,13 @@ const Destinations = ({ onQuickPlan }) => {
               markers={mapMarkers}
               selectedCoords={customPin ? { lat: customPin.lat, lng: customPin.lng } : null}
               onMapClick={handleMapClick}
-              onMarkerSelect={(m) => onQuickPlan?.(m.name)}
+              onMarkerSelect={(m) => {
+                if (onStartLiveRoute) {
+                  onStartLiveRoute(m.name, { lat: m.lat, lng: m.lng });
+                } else {
+                  onQuickPlan?.(m.name);
+                }
+              }}
             />
           </div>
         ) : filteredDestinations.length === 0 ? (

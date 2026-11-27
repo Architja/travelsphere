@@ -8,6 +8,7 @@ const TripPlanner = ({
   onChange,
   onGenerate,
   isGenerating,
+  onStartLiveRoute = null,
   compact = false,
 }) => {
   const [validationError, setValidationError] = useState('');
@@ -215,6 +216,7 @@ const TripPlanner = ({
         isOpen={Boolean(mapPickerField)}
         fieldLabel={mapPickerField === 'origin' ? 'Departure City' : 'Destination'}
         onClose={() => setMapPickerField(null)}
+        onStartLiveRoute={mapPickerField === 'destination' ? onStartLiveRoute : null}
         onSelectLocation={(placeName) => {
           if (mapPickerField) {
             updateField(mapPickerField, placeName);

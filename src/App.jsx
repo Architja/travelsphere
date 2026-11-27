@@ -34,6 +34,7 @@ function AppRoutes() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [tripPlan, setTripPlan] = useState(null);
   const [tripHistory, setTripHistory] = useState([]);
+  const [routeStartRequest, setRouteStartRequest] = useState({ count: 0, coords: null });
 
   const handleSaveApiKey = (key) => {
     setGeminiApiKey(key);
@@ -48,7 +49,7 @@ function AppRoutes() {
     }
   };
 
-  const handleGenerateTrip = async (overrideParams = null, redirectToPlanner = false) => {
+  const handleGenerateTrip = async (overrideParams = null, redirectToPlanner = false, customDestCoords = null) => {
     const activeParams = overrideParams || tripParams;
     if (overrideParams) {
       setTripParams(overrideParams);
@@ -60,12 +61,16 @@ function AppRoutes() {
     setIsGenerating(true);
     try {
       const plan = await generateTripPrediction(activeParams, geminiApiKey);
-      setTripPlan(plan);
+      const mergedPlan =
+        customDestCoords && typeof customDestCoords.lat === 'number' && typeof customDestCoords.lng === 'number'
+          ? { ...plan, lat: plan.lat ?? customDestCoords.lat, lng: plan.lng ?? customDestCoords.lng }
+          : plan;
+      setTripPlan(mergedPlan);
       setTripHistory((prev) => {
         const filtered = prev.filter(
-          (item) => !(item.destination === plan.destination && item.days === plan.days && item.travelers === plan.travelers)
+          (item) => !(item.destination === mergedPlan.destination && item.days === mergedPlan.days && item.travelers === mergedPlan.travelers)
         );
-        return [plan, ...filtered].slice(0, 5);
+        return [mergedPlan, ...filtered].slice(0, 5);
       });
     } finally {
       setIsGenerating(false);
@@ -83,6 +88,18 @@ function AppRoutes() {
     handleGenerateTrip(nextParams, true);
   };
 
+  const handleStartLiveRoute = async (destinationName, customCoords = null) => {
+    const nextParams = {
+      ...tripParams,
+      destination: destinationName,
+      budgetINR: tripParams.budgetINR || '65000',
+      travelers: tripParams.travelers || '2',
+      days: tripParams.days || '5',
+    };
+    await handleGenerateTrip(nextParams, true, customCoords);
+    setRouteStartRequest((prev) => ({ count: prev.count + 1, coords: customCoords || null }));
+  };
+
   return (
     <div className="app-container">
       <Navbar />
@@ -97,6 +114,7 @@ function AppRoutes() {
               isGenerating={isGenerating}
               tripPlan={tripPlan}
               onQuickPlan={handleQuickPlanDestination}
+              onStartLiveRoute={handleStartLiveRoute}
             />
           }
         />
@@ -117,12 +135,19 @@ function AppRoutes() {
               onSaveApiKey={handleSaveApiKey}
               tripHistory={tripHistory}
               onSelectHistory={(item) => setTripPlan(item)}
+              onStartLiveRoute={handleStartLiveRoute}
+              routeStartRequest={routeStartRequest}
             />
           }
         />
         <Route
           path="/destinations"
-          element={<Destinations onQuickPlan={handleQuickPlanDestination} />}
+          element={
+            <Destinations
+              onQuickPlan={handleQuickPlanDestination}
+              onStartLiveRoute={handleStartLiveRoute}
+            />
+          }
         />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

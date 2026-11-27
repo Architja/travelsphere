@@ -16,7 +16,7 @@ const AMBIENT_PARTICLES = Array.from({ length: 18 }, (_, idx) => ({
   duration: 5 + (idx % 5),
 }));
 
-const Hero = ({ tripParams, onParamsChange, onGenerate, isGenerating }) => {
+const Hero = ({ tripParams, onParamsChange, onGenerate, isGenerating, onStartLiveRoute }) => {
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
   const navigate = useNavigate();
 
@@ -65,6 +65,7 @@ const Hero = ({ tripParams, onParamsChange, onGenerate, isGenerating }) => {
               onChange={onParamsChange}
               onGenerate={onGenerate}
               isGenerating={isGenerating}
+              onStartLiveRoute={onStartLiveRoute}
               compact
             />
           </motion.div>

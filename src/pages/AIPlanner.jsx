@@ -19,9 +19,10 @@ import {
   Copy,
   History,
   Info,
+  Navigation,
 } from 'lucide-react';
 import TripPlanner from '../components/TripPlanner';
-import InteractiveMap from '../components/InteractiveMap';
+import LiveRouteNavigator from '../components/LiveRouteNavigator';
 import { formatINR } from '../services/travelPredictor';
 import './Pages.css';
 
@@ -30,7 +31,7 @@ const TABS = [
   { id: 'budget', label: 'Budget Breakdown', icon: Wallet },
   { id: 'hotels', label: 'Hotels', icon: Building2 },
   { id: 'flights', label: 'Flights', icon: Plane },
-  { id: 'map', label: 'Map & Spots', icon: MapIcon },
+  { id: 'map', label: 'Map & Live Route', icon: MapIcon },
 ];
 
 const AIPlanner = ({
@@ -43,11 +44,23 @@ const AIPlanner = ({
   onSaveApiKey,
   tripHistory,
   onSelectHistory,
+  onStartLiveRoute,
+  routeStartRequest,
 }) => {
-  const [activeTab, setActiveTab] = useState('itinerary');
+  const [tabState, setTabState] = useState({
+    tab: 'itinerary',
+    dismissedReqCount: 0,
+    autoToken: '',
+    btnSeq: 0,
+  });
   const [keyInput, setKeyInput] = useState(geminiApiKey || '');
   const [showKeyPanel, setShowKeyPanel] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  const reqCount = routeStartRequest?.count || 0;
+  const activeTab = reqCount > tabState.dismissedReqCount ? 'map' : tabState.tab;
+  const autoRouteSignal =
+    reqCount > tabState.dismissedReqCount ? `req-${reqCount}` : tabState.autoToken;
 
   const handleSaveKey = (e) => {
     e.preventDefault();
@@ -213,6 +226,7 @@ const AIPlanner = ({
               onChange={onParamsChange}
               onGenerate={onGenerate}
               isGenerating={isGenerating}
+              onStartLiveRoute={onStartLiveRoute}
             />
 
             <div className="glass" style={{ padding: '16px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
@@ -318,7 +332,36 @@ const AIPlanner = ({
                         </span>
                       </div>
 
-                      <div style={{ display: 'flex', gap: '8px' }}>
+                      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setTabState((prev) => {
+                              const nextBtn = prev.btnSeq + 1;
+                              return {
+                                tab: 'map',
+                                dismissedReqCount: reqCount,
+                                autoToken: `btn-${nextBtn}`,
+                                btnSeq: nextBtn,
+                              };
+                            })
+                          }
+                          style={{
+                            padding: '7px 12px',
+                            borderRadius: '8px',
+                            background: 'linear-gradient(135deg, rgba(255,122,89,0.9), rgba(255,94,98,0.9))',
+                            border: '1px solid rgba(255,122,89,0.65)',
+                            color: 'white',
+                            cursor: 'pointer',
+                            fontSize: '0.8rem',
+                            fontWeight: 600,
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '5px',
+                          }}
+                        >
+                          <Navigation size={13} /> Live Route
+                        </button>
                         <button
                           type="button"
                           onClick={handleCopySummary}
@@ -389,7 +432,14 @@ const AIPlanner = ({
                         type="button"
                         role="tab"
                         aria-selected={isActive}
-                        onClick={() => setActiveTab(tab.id)}
+                        onClick={() =>
+                          setTabState((prev) => ({
+                            ...prev,
+                            tab: tab.id,
+                            dismissedReqCount: reqCount,
+                            autoToken: '',
+                          }))
+                        }
                         className={`planner-tab-btn ${isActive ? 'active' : ''}`}
                       >
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
@@ -547,28 +597,23 @@ const AIPlanner = ({
 
                   {activeTab === 'map' && (
                     <div className="cards-stack">
-                      {tripPlan.spots.some((s) => typeof s.lat === 'number' && typeof s.lng === 'number') && (
-                        <InteractiveMap
-                          height="340px"
-                          fitMarkers
-                          markers={tripPlan.spots
-                            .filter((s) => typeof s.lat === 'number' && typeof s.lng === 'number')
-                            .map((s, idx) => ({
-                              id: `${s.name}-${idx}`,
-                              name: s.name,
-                              subtitle: `${s.category} • Best: ${s.bestTime}`,
-                              lat: s.lat,
-                              lng: s.lng,
-                              badge: idx + 1,
-                            }))}
-                        />
-                      )}
+                      <LiveRouteNavigator
+                        destinationName={tripPlan.destination}
+                        destinationCoords={
+                          routeStartRequest?.coords ||
+                          (typeof tripPlan.lat === 'number' && typeof tripPlan.lng === 'number'
+                            ? { lat: tripPlan.lat, lng: tripPlan.lng }
+                            : null)
+                        }
+                        spots={tripPlan.spots}
+                        autoStartSignal={autoRouteSignal}
+                      />
 
                       <div className="info-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
                         <div>
                           <h4 style={{ marginBottom: '4px' }}>Explore {tripPlan.destination} Spots</h4>
                           <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                            View pinned landmarks above or click any spot below to open directions in Google Maps.
+                            Click any landmark below or open {tripPlan.destination} directly in Google Maps for turn-by-turn navigation.
                           </p>
                         </div>
                         <a

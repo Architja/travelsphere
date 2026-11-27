@@ -8,7 +8,15 @@ import TopDestinations from '../components/TopDestinations';
 import Testimonials from '../components/Testimonials';
 import { formatINR } from '../services/travelPredictor';
 
-const Home = ({ tripParams, onParamsChange, onGenerate, isGenerating, tripPlan, onQuickPlan }) => {
+const Home = ({
+  tripParams,
+  onParamsChange,
+  onGenerate,
+  isGenerating,
+  tripPlan,
+  onQuickPlan,
+  onStartLiveRoute,
+}) => {
   const navigate = useNavigate();
 
   return (
@@ -18,6 +26,7 @@ const Home = ({ tripParams, onParamsChange, onGenerate, isGenerating, tripPlan, 
         onParamsChange={onParamsChange}
         onGenerate={onGenerate}
         isGenerating={isGenerating}
+        onStartLiveRoute={onStartLiveRoute}
       />
 
       {tripPlan && (
