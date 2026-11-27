@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { BrowserRouter, Routes, Route, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Home from './pages/Home';
 import ExploreIndia from './pages/ExploreIndia';
@@ -129,6 +129,7 @@ function AppRoutes() {
           path="/destinations"
           element={<Destinations onQuickPlan={handleQuickPlanDestination} />}
         />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </div>
   );
