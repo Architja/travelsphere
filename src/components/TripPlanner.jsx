@@ -101,8 +101,8 @@ const TripPlanner = ({
               <label>Budget (₹ INR)</label>
               <input
                 type="number"
-                min="1000"
-                step="500"
+                min="100"
+                step="any"
                 value={safeParams.budgetINR}
                 onChange={(e) => updateField('budgetINR', e.target.value)}
                 placeholder="e.g. 75000"

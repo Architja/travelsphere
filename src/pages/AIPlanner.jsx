@@ -124,11 +124,13 @@ const AIPlanner = ({
   };
 
   const statusTone =
-    tripPlan?.costPrediction?.budgetStatus === 'Within Budget'
+    tripPlan?.costPrediction?.budgetStatus === 'Within Budget' ||
+    tripPlan?.costPrediction?.budgetStatus === 'Budget Matched'
       ? 'good'
-      : tripPlan?.costPrediction?.budgetStatus === 'Tight Fit'
-      ? 'warn'
-      : 'alert';
+      : tripPlan?.costPrediction?.budgetStatus === 'Tight Fit' ||
+          tripPlan?.costPrediction?.budgetStatus === 'Tight Budget Plan'
+        ? 'warn'
+        : 'alert';
 
   const hasEnvKey = Boolean(import.meta.env.VITE_GEMINI_API_KEY);
   const hasActiveKey = Boolean(geminiApiKey || hasEnvKey);
@@ -233,7 +235,7 @@ const AIPlanner = ({
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <Sparkles size={16} color="var(--primary-accent)" />
                 <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-                  {hasActiveKey ? 'Gemini 2.5 Flash' : 'Local Predictor'}
+                  {hasActiveKey ? 'Gemini 3.8 Flash' : 'Local Predictor'}
                 </span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -328,7 +330,7 @@ const AIPlanner = ({
                           <Users size={14} color="var(--primary-accent)" /> {tripPlan.travelers} Traveler(s)
                         </span>
                         <span style={{ display: 'flex', alignItems: 'center', gap: '5px', color: 'var(--secondary-accent)', fontWeight: 600 }}>
-                          Predicted Total: {formatINR(tripPlan.costPrediction.estimatedTotalINR)} ({formatINR(tripPlan.costPrediction.perPersonINR)}/person)
+                          Planned Total: {formatINR(tripPlan.costPrediction.estimatedTotalINR)} ({formatINR(tripPlan.costPrediction.perPersonINR)}/person)
                         </span>
                       </div>
 
@@ -459,7 +461,7 @@ const AIPlanner = ({
                           <div className="timeline-content">
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                               <span style={{ color: 'var(--primary-accent)', fontSize: '0.82rem', fontWeight: 'bold' }}>{item.day}</span>
-                              {item.estimatedDayCostINR && (
+                              {typeof item.estimatedDayCostINR === 'number' && (
                                 <span style={{ fontSize: '0.78rem', color: 'var(--secondary-accent)' }}>
                                   Est. Day Spend: {formatINR(item.estimatedDayCostINR)}
                                 </span>
@@ -554,7 +556,7 @@ const AIPlanner = ({
                                 {formatINR(hotel.pricePerNightINR)}<span style={{ fontSize: '0.78rem', fontWeight: 400, color: 'var(--text-secondary)' }}> / night</span>
                               </div>
                               <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '4px' }}>
-                                Est. stay: {formatINR(hotel.totalStayINR)}
+                                {hotel.totalStayINR === 0 ? 'Day trip (0 nights)' : `Est. stay: ${formatINR(hotel.totalStayINR)}`}
                               </div>
                             </div>
                           </div>
@@ -688,7 +690,7 @@ const AIPlanner = ({
                             <span style={{ color: '#4ade80', fontSize: '0.8rem', fontWeight: 600 }}>{alt.matchScore}%</span>
                           </div>
                           <div style={{ fontSize: '0.82rem', color: 'var(--primary-accent)', fontWeight: 600, marginBottom: '4px' }}>
-                            Est. {formatINR(alt.estimatedTotalINR)}
+                            Typical Est. {formatINR(alt.estimatedTotalINR)}
                           </div>
                           <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{alt.reason}</div>
                         </button>

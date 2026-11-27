@@ -22,10 +22,18 @@ export function normalizeMonth(rawMonth) {
   return String(rawMonth).trim();
 }
 
-export function normalizeStyle(rawStyle) {
+export function normalizeStyle(rawStyle, context = null) {
   const s = String(rawStyle || '').trim().toLowerCase();
   if (s.includes('lux') || s.includes('prem') || s.includes('5 star') || s.includes('5-star')) return 'luxury';
   if (s.includes('budg') || s.includes('cheap') || s.includes('back') || s.includes('econ')) return 'budget';
+  if (s.includes('comf') || s.includes('mid') || s.includes('std')) return 'comfort';
+  if (context && context.budgetINR > 0) {
+    const perPersonPerDay =
+      context.budgetINR / (Math.max(1, context.days || 1) * Math.max(1, context.travelers || 1));
+    if (perPersonPerDay <= 2500) return 'budget';
+    if (perPersonPerDay <= 7500) return 'comfort';
+    return 'luxury';
+  }
   return 'comfort';
 }
 
@@ -96,55 +104,253 @@ function findCatalogDestination(query) {
   );
 }
 
-function estimateDestinationCost(dest, { days, travelers, style }) {
+function distributeAmountByWeights(totalINR, weightedItems) {
+  const safeTotal = Math.max(0, Math.round(Number(totalINR) || 0));
+  const totalWeight = weightedItems.reduce((sum, item) => sum + Math.max(0, Number(item.weight) || 0), 0);
+
+  if (totalWeight <= 0 || safeTotal === 0) {
+    return weightedItems.map(({ weight: _w, ...rest }) => ({
+      ...rest,
+      amountINR: 0,
+      percentage: 0,
+    }));
+  }
+
+  const rawAllocations = weightedItems.map((item, idx) => {
+    const w = Math.max(0, Number(item.weight) || 0);
+    const exact = (safeTotal * w) / totalWeight;
+    const floored = w > 0 ? Math.floor(exact) : 0;
+    return {
+      idx,
+      item,
+      weight: w,
+      amountINR: floored,
+      fraction: exact - floored,
+    };
+  });
+
+  let remaining = safeTotal - rawAllocations.reduce((sum, entry) => sum + entry.amountINR, 0);
+  const byRemainder = [...rawAllocations]
+    .filter((entry) => entry.weight > 0)
+    .sort((a, b) => b.fraction - a.fraction || b.weight - a.weight);
+
+  let cursor = 0;
+  while (remaining > 0 && byRemainder.length > 0) {
+    byRemainder[cursor % byRemainder.length].amountINR += 1;
+    remaining -= 1;
+    cursor += 1;
+  }
+
+  return rawAllocations.map(({ item: { weight: _w, ...rest }, amountINR }) => ({
+    ...rest,
+    amountINR,
+    percentage: Math.round((amountINR / Math.max(1, safeTotal)) * 100),
+  }));
+}
+
+function distributeDailySpends(totalINR, days, rawWeights = null) {
+  const safeDays = Math.max(1, Number(days) || 1);
+  const safeTotal = Math.max(0, Math.round(Number(totalINR) || 0));
+  if (Array.isArray(rawWeights) && rawWeights.length === safeDays) {
+    const totalWeight = rawWeights.reduce((sum, v) => sum + Math.max(0, Number(v) || 0), 0);
+    if (totalWeight > 0) {
+      return distributeAmountByWeights(
+        safeTotal,
+        rawWeights.map((w) => ({ weight: Math.max(0, Number(w) || 0) }))
+      ).map((x) => x.amountINR);
+    }
+  }
+  const base = Math.floor(safeTotal / safeDays);
+  const rem = safeTotal - base * safeDays;
+  return Array.from({ length: safeDays }, (_, i) => base + (i < rem ? 1 : 0));
+}
+
+function estimateBenchmarkCost(dest, { days, travelers, style }) {
   const safeDays = Math.max(1, Math.min(30, Number(days) || 5));
+  const nights = Math.max(0, safeDays - 1);
   const safeTravelers = Math.max(1, Math.min(20, Number(travelers) || 2));
   const styleKey = ['budget', 'comfort', 'luxury'].includes(style) ? style : 'comfort';
 
   const dailyRate = dest.dailyPerPersonINR[styleKey];
-  const stayMult = styleKey === 'budget' ? 0.36 : styleKey === 'comfort' ? 0.42 : 0.48;
-  const foodMult = 0.22;
-  const activitiesMult = 0.22;
-  const transitMult = 1 - (stayMult + foodMult + activitiesMult);
+  const groundTotal =
+    nights === 0
+      ? Math.round(dailyRate * 0.55 * safeTravelers)
+      : dailyRate * safeDays * safeTravelers;
 
-  const groundTotal = dailyRate * safeDays * safeTravelers;
   const flightDiscount = styleKey === 'budget' ? 0.88 : styleKey === 'luxury' ? 1.45 : 1.0;
-  const flightsTotal = Math.round(dest.flightBasePerPersonINR * flightDiscount * safeTravelers);
+  const benchmarkFlightsTotal = Math.round(dest.flightBasePerPersonINR * flightDiscount * safeTravelers);
+  const benchmarkTotalINR = benchmarkFlightsTotal + groundTotal;
 
-  const stayCost = Math.round(groundTotal * stayMult);
-  const foodCost = Math.round(groundTotal * foodMult);
-  const activitiesCost = Math.round(groundTotal * activitiesMult);
-  const localTransitCost = Math.round(groundTotal * transitMult);
+  const minGroundFloorINR =
+    nights * 550 * Math.ceil(safeTravelers / 2) + safeDays * safeTravelers * 450 + safeTravelers * 300;
 
-  const estimatedTotalINR = flightsTotal + stayCost + foodCost + activitiesCost + localTransitCost;
-  const perPersonINR = Math.round(estimatedTotalINR / safeTravelers);
+  return {
+    safeDays,
+    nights,
+    safeTravelers,
+    styleKey,
+    benchmarkTotalINR,
+    benchmarkFlightsTotal,
+    minGroundFloorINR,
+  };
+}
 
-  const breakdown = [
-    { category: 'Flights & Long-Haul Transit', amountINR: flightsTotal, note: `Round-trip estimate for ${safeTravelers} traveler(s) to ${dest.airportCode}` },
-    { category: 'Accommodation', amountINR: stayCost, note: `${safeDays - 1 || 1} night(s) (${styleKey} tier)` },
-    { category: 'Food & Local Dining', amountINR: foodCost, note: 'Meals, cafés & signature regional dishes' },
-    { category: 'Experiences & Tickets', amountINR: activitiesCost, note: 'Guided tours, entry passes & activities' },
-    { category: 'Local Transit & Buffer', amountINR: localTransitCost, note: 'Cabs, metro/ferries & 5% contingency' },
-  ].map((item) => ({
-    ...item,
-    percentage: Math.round((item.amountINR / Math.max(1, estimatedTotalINR)) * 100),
-  }));
+function estimateDestinationCost(dest, { budgetINR, days, travelers, style }) {
+  const benchmark = estimateBenchmarkCost(dest, { days, travelers, style });
+  const { safeDays, nights, safeTravelers, styleKey, benchmarkTotalINR, benchmarkFlightsTotal, minGroundFloorINR } =
+    benchmark;
 
-  return { estimatedTotalINR, perPersonINR, breakdown, flightsTotal };
+  const plannedTotalINR = Math.max(1, Math.round(Number(budgetINR) || benchmarkTotalINR));
+  const perPersonINR = Math.round(plannedTotalINR / safeTravelers);
+  const useFlights = plannedTotalINR >= benchmarkFlightsTotal * 0.85 + safeDays * safeTravelers * 1200;
+
+  let categories;
+  if (nights === 0) {
+    categories = [
+      {
+        key: 'transit',
+        category: useFlights ? 'Flights & Express Transit' : 'Local Rail / Bus / Cab Transit',
+        weight: useFlights ? 0.58 : 0.35,
+        note: useFlights
+          ? `Same-day return flights & airport transfers for ${safeTravelers} traveler(s) to ${dest.airportCode}`
+          : `Bus, local train or shared cab round-trip for ${safeTravelers} traveler(s)`,
+      },
+      {
+        key: 'stay',
+        category: 'Accommodation',
+        weight: 0,
+        note: '0 night(s) — Same-day trip (no overnight hotel required)',
+      },
+      {
+        key: 'food',
+        category: 'Food & Local Dining',
+        weight: useFlights ? 0.18 : 0.35,
+        note:
+          perPersonINR <= 1500
+            ? 'Street food, local thalis & chai within your day budget'
+            : 'Meals, cafés & signature regional dishes',
+      },
+      {
+        key: 'activities',
+        category: 'Experiences & Tickets',
+        weight: useFlights ? 0.14 : 0.2,
+        note:
+          perPersonINR <= 1500
+            ? 'Public parks, ghats, heritage walks & low-entry spots'
+            : 'Guided tours, entry passes & activities',
+      },
+      {
+        key: 'buffer',
+        category: 'Local Transit & Buffer',
+        weight: 0.1,
+        note: 'Local autos, metro & emergency contingency',
+      },
+    ];
+  } else if (useFlights) {
+    const flightRatio = Math.min(0.45, Math.max(0.22, benchmarkFlightsTotal / Math.max(1, plannedTotalINR)));
+    const groundRatio = 1 - flightRatio;
+    const stayShare = styleKey === 'luxury' ? 0.48 : styleKey === 'comfort' ? 0.44 : 0.38;
+    const foodShare = 0.24;
+    const expShare = 0.2;
+    const localShare = 1 - (stayShare + foodShare + expShare);
+
+    categories = [
+      {
+        key: 'transit',
+        category: 'Flights & Long-Haul Transit',
+        weight: flightRatio,
+        note: `Round-trip estimate for ${safeTravelers} traveler(s) to ${dest.airportCode}`,
+      },
+      {
+        key: 'stay',
+        category: 'Accommodation',
+        weight: groundRatio * stayShare,
+        note: `${nights} night(s) (${styleKey} tier)`,
+      },
+      {
+        key: 'food',
+        category: 'Food & Local Dining',
+        weight: groundRatio * foodShare,
+        note: 'Meals, cafés & signature regional dishes',
+      },
+      {
+        key: 'activities',
+        category: 'Experiences & Tickets',
+        weight: groundRatio * expShare,
+        note: 'Guided tours, entry passes & activities',
+      },
+      {
+        key: 'buffer',
+        category: 'Local Transit & Buffer',
+        weight: groundRatio * localShare,
+        note: 'Cabs, metro/ferries & contingency',
+      },
+    ];
+  } else {
+    categories = [
+      {
+        key: 'transit',
+        category: 'Train / Intercity Bus Transit',
+        weight: 0.22,
+        note: `Value rail / express bus option for ${safeTravelers} traveler(s) (keeps within ₹${plannedTotalINR.toLocaleString('en-IN')})`,
+      },
+      {
+        key: 'stay',
+        category: 'Accommodation',
+        weight: 0.34,
+        note: `${nights} night(s) (${styleKey} / value stay matched to budget)`,
+      },
+      {
+        key: 'food',
+        category: 'Food & Local Dining',
+        weight: 0.22,
+        note: 'Local eateries, regional thalis & cafés',
+      },
+      {
+        key: 'activities',
+        category: 'Experiences & Tickets',
+        weight: 0.14,
+        note: 'Self-guided landmarks, parks & entry tickets',
+      },
+      {
+        key: 'buffer',
+        category: 'Local Transit & Buffer',
+        weight: 0.08,
+        note: 'Autos, local buses & small buffer',
+      },
+    ];
+  }
+
+  const allocated = distributeAmountByWeights(plannedTotalINR, categories);
+  const byKey = Object.fromEntries(allocated.map((item) => [item.key, item.amountINR]));
+  const breakdown = allocated.map(({ key: _k, ...rest }) => rest);
+
+  return {
+    estimatedTotalINR: plannedTotalINR,
+    perPersonINR,
+    breakdown,
+    flightsTotal: byKey.transit || 0,
+    stayTotalINR: byKey.stay || 0,
+    useFlights,
+    benchmarkTotalINR,
+    benchmarkFlightsTotal,
+    minGroundFloorINR,
+    nights,
+  };
 }
 
 export function scoreDestination(dest, params) {
   const budgetINR = parseBudgetINR(params.budgetINR, 60000);
   const days = Math.max(1, Number(params.days) || 5);
   const travelers = Math.max(1, Number(params.travelers) || 2);
-  const style = normalizeStyle(params.style);
+  const style = normalizeStyle(params.style, { budgetINR, days, travelers });
   const interests = normalizeInterests(params.interests);
   const month = normalizeMonth(params.month);
 
-  const cost = estimateDestinationCost(dest, { days, travelers, style });
+  const cost = estimateDestinationCost(dest, { budgetINR, days, travelers, style });
 
-  // 1. Budget Fit (40 pts)
-  const ratio = cost.estimatedTotalINR / Math.max(1, budgetINR);
+  // 1. Budget Fit (40 pts) measured against typical market benchmark
+  const ratio = cost.benchmarkTotalINR / Math.max(1, budgetINR);
   let budgetScore = 40;
   if (ratio <= 0.95) {
     budgetScore = 40;
@@ -183,8 +389,13 @@ export function scoreDestination(dest, params) {
   const totalScore = Math.min(99, Math.max(52, budgetScore + interestScore + seasonScore + durationScore));
 
   let budgetStatus = 'Within Budget';
-  if (ratio > 1.15) budgetStatus = 'Over Budget';
-  else if (ratio > 0.95) budgetStatus = 'Tight Fit';
+  if (budgetINR < cost.minGroundFloorINR * 0.85) {
+    budgetStatus = 'Tight Budget Plan';
+  } else if (budgetINR < cost.benchmarkTotalINR * 0.9 && !cost.useFlights) {
+    budgetStatus = 'Budget Matched';
+  } else if (ratio > 1.1) {
+    budgetStatus = 'Tight Fit';
+  }
 
   const reasons = [];
   if (interests.length > 0) {
@@ -197,8 +408,9 @@ export function scoreDestination(dest, params) {
   }
   if (isBestMonth) reasons.push(`peak weather in ${month}`);
   if (budgetStatus === 'Within Budget') reasons.push('fits comfortably inside your budget');
-  else if (budgetStatus === 'Tight Fit') reasons.push('close to your target budget');
-  else reasons.push('premium relative to current budget');
+  else if (budgetStatus === 'Budget Matched') reasons.push(`allocated to ${formatINR(budgetINR)} via value rail/bus & stays`);
+  else if (budgetStatus === 'Tight Fit') reasons.push(`scaled closely to your ${formatINR(budgetINR)} target`);
+  else reasons.push(`strict ${formatINR(budgetINR)} cap via local transit, street food & free sights`);
 
   return {
     dest,
@@ -211,9 +423,13 @@ export function scoreDestination(dest, params) {
   };
 }
 
-function buildDayItinerary(dest, days, style, estimatedTotalINR) {
+function buildDayItinerary(dest, days, style, estimatedTotalINR, options = {}) {
   const templates = dest.dayTemplates || [];
-  const perDayBudget = Math.round((estimatedTotalINR * 0.6) / Math.max(1, days));
+  const { nights = Math.max(0, days - 1), useFlights = true, travelers = 2 } = options;
+  const perPersonPerDay = estimatedTotalINR / (Math.max(1, days) * Math.max(1, travelers));
+  const isUltraBudgetDay = nights === 0 || (!useFlights && perPersonPerDay <= 1800);
+  const dailySpends = distributeDailySpends(estimatedTotalINR, days);
+
   const extraActivities = [
     {
       title: 'Hidden Local Neighborhoods & Markets',
@@ -237,37 +453,49 @@ function buildDayItinerary(dest, days, style, estimatedTotalINR) {
       i < templates.length
         ? templates[i]
         : extraActivities[(i - templates.length) % extraActivities.length];
+
+    let { morning, afternoon, evening, dining, title } = base;
+    if (i === days - 1 && days > templates.length) {
+      title = `Departure & Final Highlights in ${dest.name}`;
+    }
+
+    if (i === 0 && nights === 0) {
+      title = `Same-Day Highlights in ${dest.name}`;
+      morning = `Arrive in ${dest.name} via ${useFlights ? 'early morning flight' : 'morning local train/bus'} and head straight to sightseeing (0 overnight stays)`;
+      if (isUltraBudgetDay) {
+        afternoon = `Explore top free-entry gardens, ghats, historical forts & local markets in ${dest.name}`;
+        evening = `Sunset viewpoint stroll and return journey home`;
+        dining = `Popular local street food, regional thali & chai fitted inside your ₹${dailySpends[0].toLocaleString('en-IN')} budget`;
+      }
+    } else if (isUltraBudgetDay && i > 0) {
+      dining = `Budget-friendly regional thalis & local cafés in ${dest.name}`;
+    }
+
     plan.push({
       day: `Day ${i + 1}`,
-      title: i === days - 1 && days > templates.length ? `Departure & Final Highlights in ${dest.name}` : base.title,
-      morning: base.morning,
-      afternoon: base.afternoon,
-      evening: base.evening,
-      dining: base.dining,
-      estimatedDayCostINR: perDayBudget,
+      title,
+      morning,
+      afternoon,
+      evening,
+      dining,
+      estimatedDayCostINR: dailySpends[i],
     });
   }
   return plan;
 }
 
-function buildFlightPredictions(dest, origin, travelers, style) {
+function buildFlightPredictions(dest, origin, travelers, style, options = {}) {
   const safeOrigin = (origin && origin.trim()) || 'New Delhi';
   const baseFare = dest.flightBasePerPersonINR;
-  const isIntl = dest.region === 'International';
+  const { useFlights = true, allocatedTransitINR = 0, budgetINR = null } = options;
 
-  const carriers = isIntl
-    ? [
-        { airline: 'Air India / Vistara Direct', stops: 'Non-stop', mult: 1.05, tip: 'Best time-saver for shorter trips' },
-        { airline: 'IndiGo / Partner Saver', stops: '1 Stop', mult: 0.84, tip: 'Lowest fare when booked 3+ weeks ahead' },
-        { airline: 'Emirates / Singapore Airlines', stops: '1 Stop (Premium)', mult: 1.38, tip: 'Top-rated cabin comfort & baggage allowance' },
-      ]
-    : [
-        { airline: 'IndiGo Express', stops: 'Non-stop', mult: 0.92, tip: 'Highest daily frequency & reliable morning slots' },
-        { airline: 'Air India', stops: 'Non-stop', mult: 1.04, tip: 'Includes complimentary meal & 15–20kg check-in' },
-        { airline: 'Akasa / Vistara Flex', stops: 'Non-stop', mult: 1.12, tip: 'Flexible rescheduling option' },
-      ];
+  const carriers = [
+    { airline: 'IndiGo Express', stops: 'Non-stop', mult: 0.92, tip: 'Highest daily frequency & reliable morning slots' },
+    { airline: 'Air India', stops: 'Non-stop', mult: 1.04, tip: 'Includes complimentary meal & 15–20kg check-in' },
+    { airline: 'Akasa / Vistara Flex', stops: 'Non-stop', mult: 1.12, tip: 'Flexible rescheduling option' },
+  ];
 
-  return carriers.map((c) => {
+  const airOptions = carriers.map((c) => {
     const perPerson = Math.round(baseFare * c.mult * (style === 'luxury' ? 1.35 : 1));
     return {
       airline: c.airline,
@@ -276,9 +504,30 @@ function buildFlightPredictions(dest, origin, travelers, style) {
       stops: c.stops,
       estimatedRoundTripPerPersonINR: perPerson,
       totalForGroupINR: perPerson * travelers,
-      bookingTip: c.tip,
+      bookingTip: !useFlights && budgetINR
+        ? `Air benchmark only — exceeds your ${formatINR(budgetINR)} trip budget`
+        : c.tip,
     };
   });
+
+  if (!useFlights && allocatedTransitINR > 0) {
+    return [
+      {
+        airline: 'Indian Railways / Intercity Express Bus',
+        route: `${safeOrigin} → ${dest.name}`,
+        duration: 'Budget Surface Route',
+        stops: 'Budget Matched',
+        estimatedRoundTripPerPersonINR: Math.round(allocatedTransitINR / Math.max(1, travelers)),
+        totalForGroupINR: allocatedTransitINR,
+        bookingTip: budgetINR
+          ? `Recommended transit fitted inside your ${formatINR(budgetINR)} budget`
+          : 'Most economical option for short or budget-focused trips',
+      },
+      ...airOptions,
+    ];
+  }
+
+  return airOptions;
 }
 
 function buildCustomFallbackDestination(query, params) {
@@ -326,7 +575,7 @@ export function predictTravelPlanLocal(rawParams, fallbackReason = null) {
   const budgetINR = parseBudgetINR(rawParams.budgetINR, 65000);
   const travelers = Math.max(1, Math.min(20, Number(rawParams.travelers) || 2));
   const days = Math.max(1, Math.min(30, Number(rawParams.days) || 5));
-  const style = normalizeStyle(rawParams.style);
+  const style = normalizeStyle(rawParams.style, { budgetINR, days, travelers });
   const interests = normalizeInterests(rawParams.interests);
   const month = normalizeMonth(rawParams.month);
   const origin = (rawParams.origin && rawParams.origin.trim()) || 'Your Origin';
@@ -355,24 +604,49 @@ export function predictTravelPlanLocal(rawParams, fallbackReason = null) {
   }
 
   const { dest, matchScore, budgetStatus, cost, matchReason } = chosenScored;
-  const delta = budgetINR - cost.estimatedTotalINR;
+  const nights = cost.nights;
+  const delta = budgetINR - cost.benchmarkTotalINR;
 
-  let savingTip = `Book flights 3–4 weeks ahead and bundle stays to save ~${formatINR(cost.estimatedTotalINR * 0.1)}.`;
-  if (delta < 0) {
-    savingTip = `Estimated trip exceeds your ${formatINR(budgetINR)} budget by ${formatINR(Math.abs(delta))}. Switching to a "${style === 'luxury' ? 'comfort' : 'budget'}" stay or trimming 1 day brings it on target.`;
+  let savingTip = `Plan allocated cleanly to match your ${formatINR(budgetINR)} budget across all ${days} day(s).`;
+  if (!cost.useFlights) {
+    savingTip = `Plan allocated strictly to your ${formatINR(budgetINR)} budget using train/bus transit, value food, and low-entry sights (no flights included). Typical standard trip with flights & ${style} stay runs ~${formatINR(cost.benchmarkTotalINR)}.`;
   } else if (delta > 15000) {
-    savingTip = `You have ${formatINR(delta)} headroom left — you could upgrade to boutique experiences or extend by 1 extra day.`;
+    savingTip = `Your ${formatINR(budgetINR)} budget exceeds typical standard cost (${formatINR(cost.benchmarkTotalINR)}) by ${formatINR(delta)} — extra room has been allocated toward upgraded stays & experiences.`;
   }
 
-  const hotels = dest.hotels.map((h) => ({
+  const catalogHotels = dest.hotels.map((h) => ({
     ...h,
-    recommended: h.tier.toLowerCase() === style,
-    totalStayINR: h.pricePerNightINR * Math.max(1, days - 1),
+    recommended: nights > 0 && h.tier.toLowerCase() === style,
+    totalStayINR: nights === 0 ? 0 : h.pricePerNightINR * nights,
     whyRecommended:
-      h.tier.toLowerCase() === style
-        ? `Best alignment with your "${style}" travel style`
-        : `${h.tier} alternative in ${h.area}`,
+      nights === 0
+        ? `Optional overnight reference (${h.tier} tier in ${h.area}) — 0 nights billed for 1-day trip`
+        : h.tier.toLowerCase() === style
+          ? `Best alignment with your "${style}" travel style`
+          : `${h.tier} alternative in ${h.area}`,
   }));
+
+  let hotels = catalogHotels;
+  if (nights > 0 && cost.stayTotalINR > 0) {
+    const targetPerNight = Math.max(400, Math.round(cost.stayTotalINR / nights));
+    const minCatalogPerNight = Math.min(...catalogHotels.map((h) => h.pricePerNightINR));
+    if (targetPerNight < minCatalogPerNight * 0.9) {
+      hotels = [
+        {
+          name: `${dest.name} Budget Guest House / Hostel`,
+          tier: 'Budget Match',
+          area: 'Central Transit Hub',
+          pricePerNightINR: targetPerNight,
+          totalStayINR: cost.stayTotalINR,
+          rating: 4.3,
+          amenities: ['Clean Private/Dorm Rooms', 'Wi-Fi', 'Transit Access'],
+          recommended: true,
+          whyRecommended: `Tailored to fit your ${formatINR(cost.stayTotalINR)} accommodation allocation for ${nights} night(s)`,
+        },
+        ...catalogHotels.map((h) => ({ ...h, recommended: false })),
+      ];
+    }
+  }
 
   return {
     source: 'local',
@@ -404,15 +678,23 @@ export function predictTravelPlanLocal(rawParams, fallbackReason = null) {
       savingTip,
       breakdown: cost.breakdown,
     },
-    itinerary: buildDayItinerary(dest, days, style, cost.estimatedTotalINR),
+    itinerary: buildDayItinerary(dest, days, style, cost.estimatedTotalINR, {
+      nights,
+      useFlights: cost.useFlights,
+      travelers,
+    }),
     hotels,
-    flights: buildFlightPredictions(dest, origin, travelers, style),
+    flights: buildFlightPredictions(dest, origin, travelers, style, {
+      useFlights: cost.useFlights,
+      allocatedTransitINR: cost.flightsTotal,
+      budgetINR,
+    }),
     spots: dest.spots,
     alternativePredictions: alternatives.map((a) => ({
       name: a.dest.name,
       country: a.dest.country,
       matchScore: a.matchScore,
-      estimatedTotalINR: a.cost.estimatedTotalINR,
+      estimatedTotalINR: a.cost.benchmarkTotalINR,
       budgetStatus: a.budgetStatus,
       reason: a.matchReason,
     })),
@@ -437,6 +719,51 @@ function extractJsonFromText(text) {
   }
 }
 
+function reconcileAiPlanToBudget(ai, { budgetINR, days, travelers, localBaseline }) {
+  const nights = Math.max(0, days - 1);
+  const rawBreakdown =
+    Array.isArray(ai?.costPrediction?.breakdown) && ai.costPrediction.breakdown.length > 0
+      ? ai.costPrediction.breakdown
+      : localBaseline.costPrediction.breakdown;
+
+  const breakdownSum = rawBreakdown.reduce((sum, b) => sum + Math.max(0, Number(b.amountINR) || 0), 0);
+  const reconciledBreakdown =
+    breakdownSum > 0
+      ? distributeAmountByWeights(
+          budgetINR,
+          rawBreakdown.map((b) => ({
+            category: b.category || 'Expense',
+            note: b.note || '',
+            weight: Math.max(0, Number(b.amountINR) || 0),
+          }))
+        )
+      : localBaseline.costPrediction.breakdown;
+
+  const rawItinerary =
+    Array.isArray(ai?.itinerary) && ai.itinerary.length > 0 ? ai.itinerary : localBaseline.itinerary;
+  const dayWeights = rawItinerary.map((item) => Math.max(0, Number(item.estimatedDayCostINR) || 0));
+  const reconciledDaySpends = distributeDailySpends(budgetINR, rawItinerary.length, dayWeights);
+
+  const reconciledItinerary = rawItinerary.map((item, idx) => ({
+    ...item,
+    day: item.day || `Day ${idx + 1}`,
+    estimatedDayCostINR: reconciledDaySpends[idx],
+  }));
+
+  return {
+    nights,
+    costPrediction: {
+      estimatedTotalINR: budgetINR,
+      perPersonINR: Math.round(budgetINR / Math.max(1, travelers)),
+      budgetStatus: localBaseline.costPrediction.budgetStatus,
+      budgetDeltaINR: localBaseline.costPrediction.budgetDeltaINR,
+      savingTip: ai?.costPrediction?.savingTip || localBaseline.costPrediction.savingTip,
+      breakdown: reconciledBreakdown,
+    },
+    itinerary: reconciledItinerary,
+  };
+}
+
 export async function generateTripPrediction(rawParams, apiKey = '') {
   const effectiveKey = (apiKey || import.meta.env.VITE_GEMINI_API_KEY || '').trim();
   const localBaseline = predictTravelPlanLocal(rawParams);
@@ -453,7 +780,8 @@ export async function generateTripPrediction(rawParams, apiKey = '') {
   const budgetINR = parseBudgetINR(rawParams.budgetINR, 65000);
   const travelers = Math.max(1, Math.min(20, Number(rawParams.travelers) || 2));
   const days = Math.max(1, Math.min(30, Number(rawParams.days) || 5));
-  const style = normalizeStyle(rawParams.style);
+  const nights = Math.max(0, days - 1);
+  const style = normalizeStyle(rawParams.style, { budgetINR, days, travelers });
   const parsedInterests = normalizeInterests(rawParams.interests);
   const interests = parsedInterests.length ? parsedInterests.join(', ') : 'Sightseeing, Local Culture, Food';
   const month = normalizeMonth(rawParams.month);
@@ -467,9 +795,9 @@ export async function generateTripPrediction(rawParams, apiKey = '') {
 Traveler profile:
 - Origin City: ${origin}
 - ${destinationInstruction}
-- Total Budget: ₹${budgetINR} INR
+- Strict Total Trip Budget: ₹${budgetINR} INR
 - Travelers: ${travelers}
-- Duration: ${days} days
+- Duration: ${days} days (${nights} overnight stay(s))
 - Travel Style: ${style}
 - Interests: ${interests}
 - Travel Month: ${month}
@@ -477,23 +805,23 @@ Traveler profile:
 Return ONLY valid JSON (no markdown commentary) with this exact structure:
 {
   "destination": "City or Region Name",
-  "country": "Country Name",
+  "country": "India",
   "tagline": "Short inspiring 1-line tagline",
   "matchScore": 92,
   "matchReason": "Concise 1-2 sentence explanation of why this fits budget, weather, and interests",
   "bestTimeToVisit": "e.g. Oct - Mar",
   "weatherSummary": "Expected weather during ${month} and packing tip",
   "costPrediction": {
-    "estimatedTotalINR": 72000,
-    "perPersonINR": 36000,
-    "budgetStatus": "Within Budget" | "Tight Fit" | "Over Budget",
-    "savingTip": "Actionable tip tailored to this budget",
+    "estimatedTotalINR": ${budgetINR},
+    "perPersonINR": ${Math.round(budgetINR / travelers)},
+    "budgetStatus": "Within Budget" | "Budget Matched" | "Tight Fit",
+    "savingTip": "Actionable tip tailored to ₹${budgetINR}",
     "breakdown": [
-      { "category": "Flights & Transit", "amountINR": 22000, "percentage": 31, "note": "Round-trip estimate" },
-      { "category": "Accommodation", "amountINR": 26000, "percentage": 36, "note": "Stay details" },
-      { "category": "Food & Dining", "amountINR": 11000, "percentage": 15, "note": "Local meals" },
-      { "category": "Experiences & Tickets", "amountINR": 8000, "percentage": 11, "note": "Entry fees & tours" },
-      { "category": "Local Transit & Buffer", "amountINR": 5000, "percentage": 7, "note": "Cabs & buffer" }
+      { "category": "Transit", "amountINR": 0, "percentage": 0, "note": "Local bus/train or flight matched to budget" },
+      { "category": "Accommodation", "amountINR": 0, "percentage": 0, "note": "${nights} night(s)" },
+      { "category": "Food & Dining", "amountINR": 0, "percentage": 0, "note": "Local meals" },
+      { "category": "Experiences & Tickets", "amountINR": 0, "percentage": 0, "note": "Entry fees & tours" },
+      { "category": "Local Transit & Buffer", "amountINR": 0, "percentage": 0, "note": "Local transport & buffer" }
     ]
   },
   "itinerary": [
@@ -504,7 +832,7 @@ Return ONLY valid JSON (no markdown commentary) with this exact structure:
       "afternoon": "Afternoon plan",
       "evening": "Evening plan",
       "dining": "Recommended local dish or dining spot",
-      "estimatedDayCostINR": 6500
+      "estimatedDayCostINR": ${Math.round(budgetINR / days)}
     }
   ],
   "hotels": [
@@ -512,19 +840,19 @@ Return ONLY valid JSON (no markdown commentary) with this exact structure:
       "name": "Real or realistic hotel name",
       "tier": "Budget" | "Comfort" | "Luxury",
       "area": "Neighborhood",
-      "pricePerNightINR": 5500,
-      "rating": 4.7,
-      "amenities": ["Wi-Fi", "Breakfast", "Pool"],
+      "pricePerNightINR": 2000,
+      "rating": 4.5,
+      "amenities": ["Wi-Fi", "Breakfast"],
       "whyRecommended": "Short reason"
     }
   ],
   "flights": [
     {
-      "airline": "Carrier name",
+      "airline": "Carrier or Rail/Bus option",
       "route": "${origin} → Destination",
-      "duration": "e.g. 4h 20m",
-      "stops": "Non-stop" | "1 Stop",
-      "estimatedRoundTripPerPersonINR": 18000,
+      "duration": "e.g. 2h 15m",
+      "stops": "Non-stop" | "Rail / Bus",
+      "estimatedRoundTripPerPersonINR": ${Math.round((budgetINR * 0.3) / travelers)},
       "bookingTip": "Short booking insight"
     }
   ],
@@ -541,23 +869,24 @@ Return ONLY valid JSON (no markdown commentary) with this exact structure:
   "alternativePredictions": [
     {
       "name": "Alternative Destination",
-      "country": "Country",
+      "country": "India",
       "matchScore": 88,
-      "estimatedTotalINR": 62000,
+      "estimatedTotalINR": 15000,
       "budgetStatus": "Within Budget",
       "reason": "Why it's a great backup option"
     }
   ]
 }
-Requirements:
+Strict Requirements:
+- "costPrediction.estimatedTotalINR" MUST be ${budgetINR}, the sum of "costPrediction.breakdown[*].amountINR" MUST equal ${budgetINR}, and the sum of "itinerary[*].estimatedDayCostINR" across all ${days} days MUST equal ${budgetINR}.
+- If ₹${budgetINR} is low for flights or hotels (or if ${nights} == 0 nights), plan local train/bus transit, street food, and free/low-cost attractions so the itinerary is realistic for ₹${budgetINR}.
 - "itinerary" MUST have exactly ${days} items (Day 1 to Day ${days}).
 - "hotels" MUST have 3 options (Budget, Comfort, Luxury).
-- "flights" MUST have 2-3 realistic options from ${origin}.
-- "spots" MUST have 4-5 real landmarks with accurate latitude/longitude numbers.
-- All currency amounts MUST be realistic numbers in INR (₹) for ${travelers} traveler(s) over ${days} days.`;
+- "flights" MUST have 2-3 realistic transport options from ${origin}.
+- "spots" MUST have 4-5 real Indian landmarks with accurate latitude/longitude numbers.`;
 
-  const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
-  let lastError = null;
+  const models = ['gemini-3.8-flash', 'gemini-2.5-flash'];
+  const errors = [];
 
   for (const model of models) {
     try {
@@ -569,7 +898,6 @@ Requirements:
           body: JSON.stringify({
             contents: [{ parts: [{ text: prompt }] }],
             generationConfig: {
-              temperature: 0.7,
               responseMimeType: 'application/json',
             },
           }),
@@ -590,8 +918,12 @@ Requirements:
 
       const ai = extractJsonFromText(rawText);
       const matchedCatalog = findCatalogDestination(ai.destination) || null;
-      const estimatedTotal = Number(ai?.costPrediction?.estimatedTotalINR) || localBaseline.costPrediction.estimatedTotalINR;
-      const nights = Math.max(1, days - 1);
+      const reconciled = reconcileAiPlanToBudget(ai, {
+        budgetINR,
+        days,
+        travelers,
+        localBaseline,
+      });
 
       const normalizedHotels =
         Array.isArray(ai.hotels) && ai.hotels.length > 0
@@ -599,21 +931,21 @@ Requirements:
               name: h.name || 'Curated Stay',
               tier: h.tier || 'Comfort',
               area: h.area || ai.destination || localBaseline.destination,
-              pricePerNightINR: Number(h.pricePerNightINR) || 6000,
-              totalStayINR: (Number(h.pricePerNightINR) || 6000) * nights,
+              pricePerNightINR: Number(h.pricePerNightINR) || 2500,
+              totalStayINR: nights === 0 ? 0 : (Number(h.pricePerNightINR) || 2500) * nights,
               rating: Number(h.rating) || 4.6,
               amenities: Array.isArray(h.amenities) ? h.amenities : ['Wi-Fi', 'Breakfast'],
-              recommended: String(h.tier || '').toLowerCase() === style,
-              whyRecommended: h.whyRecommended || `Curated ${h.tier || 'comfort'} option`,
+              recommended: nights > 0 && String(h.tier || '').toLowerCase() === style,
+              whyRecommended: h.whyRecommended || `Curated ${h.tier || 'budget'} option`,
             }))
           : localBaseline.hotels;
 
       const normalizedFlights =
         Array.isArray(ai.flights) && ai.flights.length > 0
           ? ai.flights.map((f) => {
-              const perPerson = Number(f.estimatedRoundTripPerPersonINR) || 12000;
+              const perPerson = Number(f.estimatedRoundTripPerPersonINR) || Math.round((budgetINR * 0.3) / travelers);
               return {
-                airline: f.airline || 'Major Carrier',
+                airline: f.airline || 'Transit Carrier',
                 route: f.route || `${origin} → ${ai.destination || localBaseline.destination}`,
                 duration: f.duration || '4h 00m',
                 stops: f.stops || 'Non-stop',
@@ -639,26 +971,8 @@ Requirements:
         matchReason: ai.matchReason || localBaseline.matchReason,
         bestTimeToVisit: ai.bestTimeToVisit || localBaseline.bestTimeToVisit,
         weatherSummary: ai.weatherSummary || localBaseline.weatherSummary,
-        costPrediction: {
-          estimatedTotalINR: estimatedTotal,
-          perPersonINR: Number(ai?.costPrediction?.perPersonINR) || Math.round(estimatedTotal / travelers),
-          budgetStatus: ai?.costPrediction?.budgetStatus || (estimatedTotal <= budgetINR * 0.95 ? 'Within Budget' : estimatedTotal <= budgetINR * 1.15 ? 'Tight Fit' : 'Over Budget'),
-          budgetDeltaINR: budgetINR - estimatedTotal,
-          savingTip: ai?.costPrediction?.savingTip || localBaseline.costPrediction.savingTip,
-          breakdown:
-            Array.isArray(ai?.costPrediction?.breakdown) && ai.costPrediction.breakdown.length > 0
-              ? ai.costPrediction.breakdown.map((b) => ({
-                  category: b.category || 'Expense',
-                  amountINR: Number(b.amountINR) || 0,
-                  percentage: Number(b.percentage) || Math.round(((Number(b.amountINR) || 0) / Math.max(1, estimatedTotal)) * 100),
-                  note: b.note || '',
-                }))
-              : localBaseline.costPrediction.breakdown,
-        },
-        itinerary:
-          Array.isArray(ai.itinerary) && ai.itinerary.length > 0
-            ? ai.itinerary
-            : localBaseline.itinerary,
+        costPrediction: reconciled.costPrediction,
+        itinerary: reconciled.itinerary,
         hotels: normalizedHotels,
         flights: normalizedFlights,
         spots: Array.isArray(ai.spots) && ai.spots.length > 0 ? ai.spots : localBaseline.spots,
@@ -668,7 +982,7 @@ Requirements:
             : localBaseline.alternativePredictions,
       };
     } catch (err) {
-      lastError = err;
+      errors.push(err.message);
     }
   }
 
@@ -676,6 +990,8 @@ Requirements:
     ...localBaseline,
     source: 'local-fallback',
     modelLabel: 'Smart Local Predictor (Gemini Fallback)',
-    fallbackReason: lastError ? `Gemini API unavailable (${lastError.message}) — generated using Smart Local Predictor.` : 'Fell back to Smart Local Predictor.',
+    fallbackReason: errors.length
+      ? `Gemini API unavailable (${errors[errors.length - 1]}) — generated using Smart Local Predictor.`
+      : 'Fell back to Smart Local Predictor.',
   };
 }
