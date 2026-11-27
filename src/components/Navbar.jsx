@@ -20,7 +20,7 @@ const Navbar = () => {
         <Link to="/" className="navbar-logo">
           <Plane className="logo-icon" size={24} color="var(--primary-accent)" />
           <div className="logo-text">
-            <h2>TravelSphere <span>AI</span></h2>
+            <h2>Travel<span>Sphere</span></h2>
           </div>
         </Link>
         <ul className="navbar-links">

@@ -62,7 +62,7 @@ const AIPlanner = ({
   const handleDownloadPlan = () => {
     if (!tripPlan) return;
     const lines = [
-      `TRAVELSPHERE AI — TRIP PREDICTION & ITINERARY`,
+      `TRAVELSPHERE — TRIP PREDICTION & ITINERARY`,
       `================================================`,
       `Destination: ${tripPlan.destination}, ${tripPlan.country}`,
       `Engine: ${tripPlan.modelLabel}`,

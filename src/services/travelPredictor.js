@@ -478,7 +478,7 @@ export async function generateTripPrediction(rawParams, apiKey = '') {
       ? `Destination requested by traveler: "${rawParams.destination.trim()}"`
       : `Destination was left blank — PREDICT the single best real-world destination for this budget, month, interests, and duration.`;
 
-  const prompt = `You are TravelSphere AI, an expert travel cost predictor and itinerary planner.
+  const prompt = `You are TravelSphere, an expert travel cost predictor and itinerary planner.
 Traveler profile:
 - Origin City: ${origin}
 - ${destinationInstruction}
