@@ -27,6 +27,8 @@ const InteractiveMap = ({
   const selectedLayerRef = useRef(null);
   const onMapClickRef = useRef(onMapClick);
   const onMarkerSelectRef = useRef(onMarkerSelect);
+  const initialCenterRef = useRef(center);
+  const initialZoomRef = useRef(zoom);
 
   useEffect(() => {
     onMapClickRef.current = onMapClick;
@@ -41,8 +43,8 @@ const InteractiveMap = ({
     if (!containerRef.current || mapRef.current) return;
 
     const map = L.map(containerRef.current, {
-      center,
-      zoom,
+      center: initialCenterRef.current,
+      zoom: initialZoomRef.current,
       worldCopyJump: true,
       minZoom: 2,
     });
